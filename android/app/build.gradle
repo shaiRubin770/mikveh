@@ -1,10 +1,19 @@
 apply plugin: 'com.android.application'
 
+def uploadStore = System.getenv('MIKVEH_UPLOAD_STORE_FILE')
+def uploadPassword = System.getenv('MIKVEH_UPLOAD_STORE_PASSWORD')
+def uploadAlias = System.getenv('MIKVEH_UPLOAD_KEY_ALIAS')
+def uploadKeyPassword = System.getenv('MIKVEH_UPLOAD_KEY_PASSWORD')
+def hasUploadSigning = [uploadStore, uploadPassword, uploadAlias, uploadKeyPassword].every { it }
+if ([uploadStore, uploadPassword, uploadAlias, uploadKeyPassword].any { it } && !hasUploadSigning) {
+    throw new GradleException('All four MIKVEH_UPLOAD signing variables must be provided together.')
+}
+
 android {
-    namespace "io.ionic.app"
+    namespace "com.mikveh4u.app"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "io.ionic.app"
+        applicationId "com.mikveh4u.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
@@ -16,8 +25,19 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasUploadSigning) {
+            upload {
+                storeFile file(uploadStore)
+                storePassword uploadPassword
+                keyAlias uploadAlias
+                keyPassword uploadKeyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasUploadSigning) signingConfig signingConfigs.upload
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

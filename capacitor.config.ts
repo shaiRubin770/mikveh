@@ -1,8 +1,8 @@
 import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'io.ionic.app', //  changed from appId: 'io.ionic.starter',
-  appName: 'mikveh',
+  appId: 'com.mikveh4u.app',
+  appName: 'Mikveh4U',
   webDir: 'www/browser',
   server: {
     androidScheme: 'https'

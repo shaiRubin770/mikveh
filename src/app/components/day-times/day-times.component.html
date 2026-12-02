@@ -1,7 +1,8 @@
 <div class="list">
+  <app-location-picker></app-location-picker>
   <div class="item">
     <ion-icon name="location-outline"></ion-icon>
-    <div>מיקום: {{ closestCityHebName$ | async }}</div>
+    <div>{{ !location.locationAvailable() ? 'ברירת מחדל' : location.selectedCity() ? 'עיר שנבחרה' : 'מיקום נוכחי, ליד' }}: {{ closestCityHebName$ | async }}</div>
   </div>
   <div class="item">
     <ion-icon name="calendar-outline"></ion-icon>

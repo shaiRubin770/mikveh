@@ -45,3 +45,9 @@
   --prisha: #FFF1A8;
   --soft-head: #717171;
 }
+html[data-reading-theme='cream'] * { --app: #fffaf0; --reading-color: #211c16; }
+html[data-reading-theme='contrast'] * { --app: #fff; --reading-color: #000; }
+html[data-reading-theme='contrast'] {
+  .shita-text { color: #49343a !important; }
+  .card-title, .card-subtitle { color: #000 !important; }
+}

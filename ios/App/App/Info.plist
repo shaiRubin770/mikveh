@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
   <key>NSLocationWhenInUseUsageDescription</key>
-  <string>Privacy - Location When In Use Usage Description</string>
+  <string>המיקום שלך משמש לאיתור מקוואות קרובים ולהתאמת זמני היום לאזור שלך.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>mikveh</string>
+	<string>Mikveh4U</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

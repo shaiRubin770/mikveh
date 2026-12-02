@@ -1,22 +1,42 @@
-import { inject, Injectable } from '@angular/core';
+import { DestroyRef, inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { Geolocation } from '@capacitor/geolocation';
+import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import {
   AndroidSettings,
   IOSSettings,
   NativeSettings,
 } from 'capacitor-native-settings';
-import { BehaviorSubject, map, Observable, tap } from 'rxjs';
+import { BehaviorSubject, map, Observable, shareReplay, tap } from 'rxjs';
 import citiesObj from '../../assets/data/cities.json';
 import { CacheService } from './cache.service';
 import { Locale, Location } from '@hebcal/core';
 import '@hebcal/cities';
+
+export const LOCATION_API = new InjectionToken<typeof Geolocation>('LOCATION_API', {
+  providedIn: 'root', factory: () => Geolocation,
+});
+export const LOCATION_APP = new InjectionToken<typeof App>('LOCATION_APP', {
+  providedIn: 'root', factory: () => App,
+});
+export const LOCATION_SETTINGS = new InjectionToken<typeof NativeSettings>('LOCATION_SETTINGS', {
+  providedIn: 'root', factory: () => NativeSettings,
+});
 @Injectable({
   providedIn: 'root',
 })
 export class LocationService {
   cache = inject(CacheService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly app = inject(LOCATION_APP);
+  private readonly geolocation = inject(LOCATION_API);
+  private readonly settings = inject(LOCATION_SETTINGS);
+  readonly locationAvailable = signal(false);
+  readonly locationBusy = signal(false);
+  readonly locationMessage = signal('עד לקבלת מיקום, הזמנים והחיפוש מבוססים על ירושלים.');
   cities = Object.keys(citiesObj);
+  cityOptions = Object.entries(citiesObj).map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'he'));
+  readonly selectedCity = signal('');
   coordinates$ = new BehaviorSubject({ lat: 31.768318, lng: 35.213711 });
   isNative = Capacitor.isNativePlatform(); // true on iOS/Android, false on web
   platform = Capacitor.getPlatform();
@@ -58,7 +78,8 @@ export class LocationService {
     }),
     tap((closestCityData) => {
       this.closestCity = closestCityData;
-    })
+    }),
+    shareReplay({ bufferSize: 1, refCount: true })
   );
   closestCityHebName$ = this.closestCity$.pipe(
     map((city) => {
@@ -69,23 +90,72 @@ export class LocationService {
   );
 
   options: PositionOptions = {
-    maximumAge: 3000,
-    timeout: 10000,
-    enableHighAccuracy: true,
+    maximumAge: 60000,
+    timeout: 6000,
+    enableHighAccuracy: false,
   };
   constructor() {
+    const refreshOnReturn = () => {
+      if (!this.selectedCity() && (this.isNative || !document.hidden)) void this.refreshLocation(false, true);
+    };
     if (this.isNative) {
-      this.getCurrentLocationNative();
-    } else {
-      this.getCurrentLocationWeb(this.options).then((position) => {
-        console.log('Current Position', position);
-        this.coordinates$.next({
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        });
-      }).catch((error) => {
-        console.log('Error getting location', error);
+      const listener = this.app.addListener('appStateChange', state => {
+        if (state.isActive) refreshOnReturn();
       });
+      this.destroyRef.onDestroy(() => { void listener.then(handle => handle.remove()); });
+    } else {
+      window.addEventListener('focus', refreshOnReturn);
+      document.addEventListener('visibilitychange', refreshOnReturn);
+      this.destroyRef.onDestroy(() => {
+        window.removeEventListener('focus', refreshOnReturn);
+        document.removeEventListener('visibilitychange', refreshOnReturn);
+      });
+      // A permission can change while this page remains open, without a reload.
+      if (navigator.permissions) {
+        void navigator.permissions.query({ name: 'geolocation' }).then(permission => {
+          if (this.destroyRef.destroyed) return;
+          const changed = () => { if (permission.state === 'granted') refreshOnReturn(); };
+          permission.addEventListener('change', changed);
+          this.destroyRef.onDestroy(() => permission.removeEventListener('change', changed));
+        }).catch(() => {});
+      }
+    }
+    try {
+      const city = localStorage.getItem('selected-location-city');
+      if (city && this.cities.includes(city)) { this.selectCity(city); return; }
+    } catch { /* Continue with automatic location. */ }
+    void this.refreshLocation();
+  }
+
+  async refreshLocation(requestPermission = false, grantedOnly = false) {
+    if (this.locationBusy()) return;
+    this.locationBusy.set(true);
+    const cityAtStart = this.selectedCity();
+    try {
+      // Browsers can leave a permission prompt pending indefinitely. Ask only
+      // on an explicit click; use an already granted permission at startup.
+      if (!this.isNative && !requestPermission) {
+        const permission = await navigator.permissions?.query({ name: 'geolocation' }).catch(() => undefined);
+        if (permission && permission.state !== 'granted') return;
+      }
+      const position = this.isNative
+        ? await this.getCurrentLocationNative(requestPermission, grantedOnly)
+        : await this.getCurrentLocationWeb(this.options);
+      if (position && this.selectedCity() === cityAtStart) {
+        this.coordinates$.next({ lat: position.coords.latitude, lng: position.coords.longitude });
+        this.selectedCity.set('');
+        try { localStorage.removeItem('selected-location-city'); } catch {}
+        this.locationAvailable.set(true);
+        this.locationMessage.set('');
+      }
+    } catch (error: any) {
+      this.locationMessage.set(error?.code === 3
+        ? 'איתור המיקום התעכב. נסי שוב או בחרי עיר.'
+        : error?.code === 2
+          ? 'המכשיר לא מסר מיקום, גם אם ההרשאה מאושרת. ודאי ששירותי המיקום פעילים, או בחרי עיר.'
+          : 'לא ניתן לקבל מיקום. בדקי שהמיקום במכשיר פעיל ושהרשאת המיקום מאושרת.');
+    } finally {
+      this.locationBusy.set(false);
     }
   }
 
@@ -97,36 +167,19 @@ export class LocationService {
     return dis;
   }
 
-  async getCurrentLocationNative() {
-    try {
-      const permissionsCheck = await Geolocation.checkPermissions();
-      console.log('Current Permissions', permissionsCheck.location);
-
-      if (permissionsCheck.location !== 'granted') {
-        const permissionsRequest = await Geolocation.requestPermissions(); // Request permissions works on physical devices
-
-        if (permissionsRequest.location !== 'granted') {
-          console.log('Location Denied');
-          this.openSettings(true);
-          return null;
-        }
-      }
-
-      const position = await Geolocation.getCurrentPosition(this.options);
-      console.log('Current Position', position);
-      this.coordinates$.next({
-        lat: position.coords.latitude,
-        lng: position.coords.longitude,
-      });
-      return position;
-    } catch (error: any) {
-      // the location in the device is disabled
-      if (error?.message === 'Location services are not enabled') {
-        await this.openSettings();
-      }
-      console.log('Error getting location', error);
-      throw error;
+  async getCurrentLocationNative(requestPermission = false, grantedOnly = false) {
+    let permissions = await this.geolocation.checkPermissions();
+    const granted = () => permissions.location === 'granted' || permissions.coarseLocation === 'granted';
+    // A previous refusal must never send the user out of the app at startup.
+    // Only a deliberate retry may request permission again.
+    if (!granted() && !grantedOnly && (requestPermission || permissions.location === 'prompt')) {
+      permissions = await this.geolocation.requestPermissions();
     }
+    if (!granted()) {
+      this.locationMessage.set('הרשאת המיקום לא אושרה. אפשר להמשיך לפי ירושלים, או לאשר מיקום בהרשאות האפליקציה.');
+      return null;
+    }
+    return this.geolocation.getCurrentPosition(this.options);
   }
 
   async getCurrentLocationWeb(
@@ -142,12 +195,23 @@ export class LocationService {
     });
   }
   openSettings(app = false) {
-    return NativeSettings.open({
+    return this.settings.open({
       optionAndroid: app
         ? AndroidSettings.ApplicationDetails
         : AndroidSettings.Location,
-      optionIOS: app ? IOSSettings.App : IOSSettings.LocationServices,
+      optionIOS: IOSSettings.App,
     });
+  }
+
+  selectCity(cityId: string) {
+    if (!this.cities.includes(cityId)) return;
+    const city = Location.lookup(cityId);
+    if (!city) return;
+    this.coordinates$.next({ lat: city.getLatitude(), lng: city.getLongitude() });
+    this.selectedCity.set(cityId);
+    this.locationAvailable.set(true);
+    this.locationMessage.set('');
+    try { localStorage.setItem('selected-location-city', cityId); } catch {}
   }
 
   setMapCenter(lat: number, lng: number) {

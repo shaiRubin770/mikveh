@@ -1,87 +1,43 @@
-<ion-fab
-  [activated]="isShowApproaches()"
-  [ngClass]="{ 'shita-main': true, open: isShowApproaches() }"
-  slot="fixed"
-  vertical="top"
-  horizontal="start"
-  (click)="toggle('main')"
->
-  <ion-fab-button color="transparent" size="small">
-    <ion-img src="assets/icon/shita.png"></ion-img>
-  </ion-fab-button>
-  @if (this.approaches$ | async; as approaches) {
-    @if (selectedApproach$ | async; as selectedApproach) {
-      <ion-fab-list side="bottom">
-        @for (approachKey of approachOptionKeys; track approachKey) {
-          <ion-fab-button
-            [ngClass]="{ active: selectedApproach.name === approachKey }"
-            (click)="chooseApproach(approachKey)"
-          >
-            <ion-text>
-              {{ approaches[approachKey].nameHeb }}
-            </ion-text>
-          </ion-fab-button>
-        }
-        <!-- <ion-fab-button [show]="true">
-          <ion-button [ngClass]="{routActive: (rootRoute$ | async)?.includes('/calendar')}" fill="clear" routerLink="/calendar" style="--padding-bottom: 10px;">
-            <ion-icon  slot="icon-only" name="calendar-outline"></ion-icon>
-          </ion-button>
-        </ion-fab-button> -->
-        <!-- <ion-fab-button [show]="true">
-          <ion-button
-            [ngClass]="{ routActive: (rootRoute$ | async)?.includes('/map') }"
-            fill="clear"
-            routerLink="/map"
-            style="--padding-bottom: 10px"
-          >
-            <ion-icon slot="icon-only" name="map-outline"></ion-icon>
-          </ion-button>
-        </ion-fab-button>
-        <ion-fab-button [show]="true">
-          <ion-button
-            [ngClass]="{
-              routActive: (rootRoute$ | async)?.includes('/approaches')
-            }"
-            fill="clear"
-            routerLink="/approaches"
-            style="--padding-bottom: 10px"
-          >
-            <ion-icon slot="icon-only" name="book-outline"></ion-icon>
-          </ion-button>
-        </ion-fab-button> -->
-      </ion-fab-list>
-    }
-  }
-
-</ion-fab>
-
-<ion-fab
-  *ngIf="isShowApproaches()"
-  class="shita-alt"
-  slot="fixed"
-  vertical="top"
-  horizontal="start"
-  (click)="toggle('alt')"
->
-  <ion-fab-button color="transparent" size="small">
-    <ion-img src="assets/icon/ahita bachur.png"></ion-img>
-  </ion-fab-button>
-</ion-fab>
-
-<!-- <ul class="list" [ngClass]="{'open':toggleApproaches() }">
-    <li>🔯</li>
-    <li>🔯</li>
-    <li>🔯</li>
-  </ul> -->
-
-<ion-buttons slot="start" size="large">
+<ion-buttons class="menu-controls">
   <ion-menu-button size="large"></ion-menu-button>
-  <ion-text class="shita-text">
-    {{this.selectedApproachNameHeb$ | async}}
-  </ion-text>
 </ion-buttons>
-<!-- <ion-fab class="whatsapp" slot="fixed" vertical="top" horizontal="end">
-  <ion-fab-button color="transparent" [href]="url" target="_blank" size="small">
-    <ion-img src="assets/icon/watsapp.png"></ion-img>
-  </ion-fab-button>
-</ion-fab> -->
+<button type="button" id="approach-picker" class="approach-picker" aria-label="בחירת שיטה הלכתית" aria-haspopup="dialog">
+  <img src="assets/icon/shita.png" alt="" />
+  <span>{{ selectedApproachNameHeb$ | async }}</span>
+  <span class="approach-chevron" aria-hidden="true">⌄</span>
+</button>
+<ion-popover trigger="approach-picker" [dismissOnSelect]="true" alignment="start">
+  <ng-template>
+    <div class="approach-options" dir="rtl">
+      <strong>בחירת שיטה הלכתית</strong>
+      @if (approaches$ | async; as approaches) {
+        @if (selectedApproach$ | async; as selected) {
+          @for (key of approachOptionKeys; track key) {
+            <button type="button" [attr.aria-pressed]="selected.name === key" (click)="chooseApproach(key)">{{ approaches[key].nameHeb }}</button>
+          }
+        }
+      }
+    </div>
+  </ng-template>
+</ion-popover>
+
+<button type="button" id="reading-settings" class="reading-settings" aria-label="אפשרויות נגישות וקריאה" aria-haspopup="dialog">נגישות</button>
+<ion-popover trigger="reading-settings" [dismissOnSelect]="false">
+  <ng-template>
+    <div class="reading-controls" dir="rtl">
+      <strong>אפשרויות קריאה</strong>
+      <p>גודל הטקסט</p>
+      <div class="reading-options">
+        <button type="button" aria-label="הקטנת הטקסט" [disabled]="reading.scale() <= 1" (click)="reading.setScale(reading.scale() - 0.2)">א−</button>
+        <span aria-live="polite">{{ (reading.scale() * 100).toFixed(0) }}%</span>
+        <button type="button" aria-label="הגדלת הטקסט" [disabled]="reading.scale() >= 1.6" (click)="reading.setScale(reading.scale() + 0.2)">א+</button>
+      </div>
+      <p>צבעי קריאה</p>
+      <div class="reading-options">
+        <button type="button" [attr.aria-pressed]="reading.theme() === 'pink'" (click)="reading.setTheme('pink')">ורוד</button>
+        <button type="button" [attr.aria-pressed]="reading.theme() === 'cream'" (click)="reading.setTheme('cream')">בהיר</button>
+        <button type="button" [attr.aria-pressed]="reading.theme() === 'contrast'" (click)="reading.setTheme('contrast')">ניגודיות</button>
+      </div>
+    </div>
+  </ng-template>
+</ion-popover>

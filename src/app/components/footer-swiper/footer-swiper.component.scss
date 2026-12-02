@@ -18,7 +18,12 @@ swiper-slide {
   justify-content: center;
   gap: 0.25rem;
   height: 100%;
-  padding-block: 0.25rem;
+  width: 100%;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  background: transparent;
+  padding: 0.25rem 0;
+  position: relative;
 }
 
 img {
@@ -37,6 +42,17 @@ ion-text {
   text-align: center;
 }
 
-.swiper-slide-thumb-active img {
-  filter: drop-shadow(-1px 3px 3px #000);
+.active-topic {
+  ion-text { font-weight: bold; color: #703143; }
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 1px;
+    left: 30%;
+    right: 30%;
+    height: 3px;
+    border-radius: 2px;
+    background: #a25766;
+  }
 }
+.topic-slide-link:focus-visible { outline: 2px solid #703143; outline-offset: -2px; }

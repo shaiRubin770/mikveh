@@ -1,7 +1,7 @@
 import { AsyncPipe, CommonModule, DatePipe } from '@angular/common';
 import { Component, ElementRef, inject, OnInit, QueryList, Signal, ViewChild, ViewChildren, ChangeDetectionStrategy, signal } from '@angular/core';
 import { IonSearchbar, IonButton, IonIcon, IonList, IonItem, IonSkeletonText } from '@ionic/angular/standalone';
-import { BehaviorSubject, catchError, combineLatest, interval, map, Observable, shareReplay, tap, throttle } from 'rxjs';
+import { BehaviorSubject, catchError, combineLatest, distinctUntilChanged, map, Observable, of, shareReplay, tap, merge, Subject, switchMap, timeout } from 'rxjs';
 import { DalService } from 'src/app/services/dal.service';
 import { GoogleMap, MapMarker, MapAdvancedMarker } from '@angular/google-maps';
 import { LocationService } from 'src/app/services/location.service';
@@ -11,6 +11,8 @@ import { chevronDownOutline, chevronUpOutline, locationOutline } from 'ionicons/
 import { TranslateHebPipe } from 'src/app/pipes/translate-heb.pipe';
 import { EventsService } from 'src/app/services/events.service';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { Loader } from '@googlemaps/js-api-loader';
+import { LocationPickerComponent } from '../location-picker/location-picker.component';
 import { TelHighlightPipe } from 'src/app/pipes/tel-highlight.pipe';
 
 
@@ -18,7 +20,7 @@ import { TelHighlightPipe } from 'src/app/pipes/tel-highlight.pipe';
     selector: 'app-search-mikveh',
     templateUrl: './search-mikveh.component.html',
     styleUrls: ['./search-mikveh.component.scss'],
-    imports: [IonIcon, IonButton,
+    imports: [LocationPickerComponent, IonIcon, IonButton,
         CommonModule,
         IonSearchbar,
         AsyncPipe,
@@ -32,17 +34,23 @@ import { TelHighlightPipe } from 'src/app/pipes/tel-highlight.pipe';
          IonSkeletonText],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class SearchMikvehComponent implements OnInit {
+export class SearchMikvehComponent  {
   dal = inject(DalService);
   location = inject(LocationService);
   events = inject(EventsService);
-  mikvehsLoading = signal(true);
+  visibleCount = signal(15);
+  showMap = signal(false);
+  mapLoading = signal(false);
+  mapError = signal('');
+  searchError = signal('');
+  private reload = new BehaviorSubject(0);
 
-  @ViewChild('googleMap', { static: true }) map!: GoogleMap;
+  @ViewChild('googleMap') map!: GoogleMap;
   @ViewChildren('dynamicElement') dynamicElements!: QueryList<ElementRef>;
-  @ViewChild('wrapper',{ static: true }) wrapper!: ElementRef;
+  @ViewChild('wrapper') wrapper!: ElementRef;
 
-  center$: Observable<google.maps.LatLngLiteral> = this.location.mapCenter$;
+  private mapCenter = new Subject<google.maps.LatLngLiteral>();
+  center$: Observable<google.maps.LatLngLiteral> = merge(this.location.mapCenter$, this.mapCenter);
   isLoading = signal<boolean>(true);
   keyStroke = new BehaviorSubject<string>('');
   candleLighting$ = this.events.candleLighting$;
@@ -51,17 +59,26 @@ export class SearchMikvehComponent implements OnInit {
   shabatHavdalah: Signal<Date> = toSignal<Date>(this.events.shabatHavdalah$) as Signal<Date>;
 
   mikvehs$ = combineLatest([
-    this.dal.getMikvehList(),
-    this.keyStroke,
+    this.reload.pipe(switchMap(() => {
+      this.searchError.set('');
+      return this.dal.getMikvehList().pipe(
+        timeout({ first: 12000 }),
+        catchError(() => {
+          this.searchError.set('רשימת המקוואות לא נטענה. בדקי את החיבור לאינטרנט ונסי שוב.');
+          return of([] as IMikveh[]);
+        }),
+      );
+    })),
+    this.keyStroke.pipe(distinctUntilChanged()),
     this.center$,
   ]).pipe(
     tap(() => this.isLoading.set(true)),
-    throttle(() => interval(5000)),
     map(([results, key, center]) => {
+      const needle = key.trim().toLowerCase();
       const filtered = results.filter((result:IMikveh) => {
         return (
-          result.name.toLowerCase().includes(key.toLowerCase()) ||
-          result.address.toLowerCase().includes(key.toLowerCase())
+          (result.name ?? '').toLowerCase().includes(needle) ||
+          (result.address ?? '').toLowerCase().includes(needle)
         );
       });
       const ordered = filtered.sort((a: IMikveh, b: IMikveh) => {
@@ -81,25 +98,34 @@ export class SearchMikvehComponent implements OnInit {
     catchError((err) => {
       console.error('Error fetching mikvehs:', err);
       this.isLoading.set(false);
-      return [];
-    })
+      return of([] as IMikveh[]);
+    }),
+    shareReplay({ bufferSize: 1, refCount: true })
   );
 
   constructor() {
         addIcons({ chevronDownOutline, chevronUpOutline, locationOutline});
 
   }
-  ngOnInit(): void {
-    // const options: google.maps.MapOptions {
-
-    // }
-    this.map.options = {};
-
-    // this.generateItems();
+  async openMap() {
+    if (this.mapLoading()) return;
+    this.mapLoading.set(true);
+    this.mapError.set('');
+    try {
+      await new Loader({ apiKey: 'AIzaSyBzW1gqhV_ihDBmweC1GgLZ0__z4T1SS3c', version: 'weekly', language: 'iw' }).load();
+      this.showMap.set(true);
+    } catch {
+      this.mapError.set('לא ניתן לטעון את המפה. אפשר להמשיך לחפש ברשימה.');
+    } finally {
+      this.mapLoading.set(false);
+    }
   }
 
+  retrySearch() { this.reload.next(this.reload.value + 1); }
+
   search(event: any) {
-    this.keyStroke.next(event.target.value);
+    this.visibleCount.set(15);
+    this.keyStroke.next(event.target.value ?? '');
 
   }
 
@@ -109,11 +135,11 @@ export class SearchMikvehComponent implements OnInit {
     //   $event.target.classList.toggle('flipped');
     // }
 
-    console.log($event);
+
   }
 
   selectMikveh($event: MouseEvent) {
-    console.log($event);
+
     // let target = $event.target as HTMLElement;
 
 
@@ -136,18 +162,18 @@ export class SearchMikvehComponent implements OnInit {
   mapDragend() {
    const latLng: google.maps.LatLng = this.map.getCenter() as google.maps.LatLng;
     const  { lat, lng } = latLng.toJSON();
-    this.location.coordinates$.next({lat,lng});
+    this.mapCenter.next({lat,lng});
   }
   markClick($event: IMikveh) {
-    this.location.setMapCenter($event.lat, $event.lng);
+    this.mapCenter.next({ lat: $event.lat, lng: $event.lng });
     // const elements:ElementRef[] = this.dynamicElements.toArray();
     // const element:ElementRef = elements.find((element) => element.nativeElement.id === $event.id) as ElementRef;
     // element.nativeElement.focus();
     // element.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start', alignToTop: true });
-    this.wrapper.nativeElement.scrollTo({ behavior: 'smooth', top: 0});
+    this.wrapper?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
     $event['expanded'] = true;
 
-    console.log($event);
+
   }
 
   createPinElement(mikveh: IMikveh):google.maps.marker.AdvancedMarkerElementOptions {

@@ -1,0 +1,51 @@
+{
+  "account": "shai.rubin@xorcom.com",
+  "folder": {
+    "id": "1IgZlGHdgqoOng1TFGq9wnfzl1t40WoB8",
+    "url": "https://drive.google.com/drive/folders/1IgZlGHdgqoOng1TFGq9wnfzl1t40WoB8",
+    "title": "תכני אפליקציית טהרה מעודכנים 18.10.2026"
+  },
+  "documents": [
+    {
+      "kind": "chabad",
+      "id": "1fneyxtY3idG3WAH-ytQDEuJde3oycMvQgyFyJ1XiQUU",
+      "title": "דיני טהרה חב״ד",
+      "url": "https://docs.google.com/document/d/1fneyxtY3idG3WAH-ytQDEuJde3oycMvQgyFyJ1XiQUU",
+      "mime_type": "application/vnd.google-apps.document"
+    },
+    {
+      "kind": "ovadia",
+      "id": "1Pm1YcFoWM2kwQFokxf5zFrKVmQ7zEkPRzzZcxN_zpWY",
+      "title": "דיני טהרה הרב עובדיה יוסף",
+      "url": "https://docs.google.com/document/d/1Pm1YcFoWM2kwQFokxf5zFrKVmQ7zEkPRzzZcxN_zpWY",
+      "mime_type": "application/vnd.google-apps.document"
+    },
+    {
+      "kind": "eliyahu",
+      "id": "1cUxSOqSEbyaCQO7LrdCQrjLLKGgbLyKu4C4HNcxkg2w",
+      "title": "דיני טהרה הרב מרדכי אליהו",
+      "url": "https://docs.google.com/document/d/1cUxSOqSEbyaCQO7LrdCQrjLLKGgbLyKu4C4HNcxkg2w",
+      "mime_type": "application/vnd.google-apps.document"
+    },
+    {
+      "kind": "introduction",
+      "id": "18UV4QV1m7r9C92y9DLx3ybnimOdvkfUG3WgXZSVhaWQ",
+      "title": "מבוא לאפליקציה",
+      "url": "https://docs.google.com/document/d/18UV4QV1m7r9C92y9DLx3ybnimOdvkfUG3WgXZSVhaWQ",
+      "mime_type": "application/vnd.google-apps.document"
+    },
+    {
+      "kind": "stories",
+      "id": "1BCZNWo0a9eHmcMnEuyolRbMRCuqD11L88HbX4VF68uY",
+      "title": "סיפורים",
+      "url": "https://docs.google.com/document/d/1BCZNWo0a9eHmcMnEuyolRbMRCuqD11L88HbX4VF68uY",
+      "mime_type": "application/vnd.google-apps.document"
+    }
+  ],
+  "verified_native_documents": 5,
+  "native_tables_verified": 6,
+  "conversion_verification": "Full body text and all native table cells match the source Word documents.",
+  "introduction_verification": "Unchanged in the reviewed document; body matches application ignoring punctuation and whitespace.",
+  "stories_verification": "Removed source-only editorial note and unfinished final fragment from the new copy. Body matches the review and application ignoring punctuation and whitespace.",
+  "additional_application_edits_needed": false
+}

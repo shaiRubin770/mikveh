@@ -19,12 +19,13 @@ import { tablerCandle } from '@ng-icons/tabler-icons';
 import { bootstrapStars } from '@ng-icons/bootstrap-icons';
 import { EventsService } from 'src/app/services/events.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
+import { LocationPickerComponent } from '../location-picker/location-picker.component';
 import { cityToHebrewName } from 'src/app/utils/location.util';
 @Component({
     selector: 'app-day-times',
     templateUrl: './day-times.component.html',
     styleUrls: ['./day-times.component.scss'],
-    imports: [DatePipe, IonImg, IonIcon, AsyncPipe, NgIcon, NgIcon],
+    imports: [LocationPickerComponent, DatePipe, IonImg, IonIcon, AsyncPipe, NgIcon, NgIcon],
     viewProviders: [provideIcons({ tablerCandle, bootstrapStars })]
 })
 export class DayTimesComponent {

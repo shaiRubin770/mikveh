@@ -1,10 +1,11 @@
 
 <ion-content [scrollY]="false">
   <div class="topics-layout">
-    <app-day-times-header></app-day-times-header>
-    <app-main-swiper></app-main-swiper>
+    <app-main-swiper #reader></app-main-swiper>
   </div>
 </ion-content>
 <ion-footer class="ion-no-border">
-  <app-footer-swiper></app-footer-swiper>
+  <button type="button" class="topic-arrow" aria-label="לנושא הקודם" [disabled]="reader.atStart()" (click)="reader.previousTopic()">❮</button>
+  <app-footer-swiper [activeIndex]="reader.activeIndex()"></app-footer-swiper>
+  <button type="button" class="topic-arrow" aria-label="לנושא הבא" [disabled]="reader.atEnd()" (click)="reader.nextTopic()">❯</button>
 </ion-footer>

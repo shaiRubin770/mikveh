@@ -1,21 +1,14 @@
-<swiper-container style="height: 100%;" class="mySwiper2" dir="rtl" space-between="10" slides-per-view="4" free-mode="true"
+<swiper-container #swiper init="false" style="height: 100%;" class="mySwiper2" dir="rtl" space-between="10" slides-per-view="4" free-mode="true"
   watch-slides-progress="true">
-  <!-- <swiper-slide>
-    <div class="topic-slide-link">
-      <img src="assets/images/categories/1.png" />
-      <ion-text style="margin-bottom: 1vh;">
-        אודות
-      </ion-text >
-    </div>
-  </swiper-slide> -->
   @for(topic of topics$ | async; track topic.id; let idx = $index ) {
   <swiper-slide>
-    <div class="topic-slide-link">
+    <button type="button" class="topic-slide-link" [class.active-topic]="idx === activeIndex()"
+      [attr.aria-current]="idx === activeIndex() ? 'page' : null" (click)="navigation.openTopic(topic.id)">
       <img [src]="'assets/images/categories/'+(idx+1)+'.png'" />
       <ion-text>
         {{topic.shortTitle ?? topic.title}}
       </ion-text>
-    </div>
+    </button>
   </swiper-slide>
   }
 </swiper-container>

@@ -1,13 +1,28 @@
 
 <swiper-container
-  #swiper
+  #swiper init="false" (swiperslidechange)="syncNavigation()" (swiperinit)="syncNavigation()"
   class="mySwiper" dir="rtl" thumbs-swiper=".mySwiper2" space-between="10">
-  @for(topic of topics$ | async; track topic.id; let idx = $index) {
+  @for(topic of viewTopics$ | async; track topic.id; let idx = $index) {
   
     <swiper-slide>
     <ion-card >
+      <app-day-times-header></app-day-times-header>
       <img class="img" [src]="'assets/images/srips/'+(idx+1)+'.png'" />
       <div class="card-header">
+        @if (topic.id === 'odot') {
+          <button id="home-info" class="home-info" type="button" aria-label="מידע ועזרה" title="מידע ועזרה" aria-haspopup="dialog">
+            <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+          </button>
+          <ion-popover trigger="home-info" [dismissOnSelect]="true" side="bottom" alignment="start" class="home-info-popover">
+            <ng-template>
+              <nav class="info-links" aria-label="מידע ועזרה" dir="rtl">
+                <a href="https://mikveh4u.web.app/privacy.html" target="_blank" rel="noopener noreferrer">מדיניות פרטיות</a>
+                <a href="https://mikveh4u.web.app/support.html" target="_blank" rel="noopener noreferrer">תמיכה ויצירת קשר</a>
+                <a href="https://mikveh4u.web.app/terms.html" target="_blank" rel="noopener noreferrer">תנאי שימוש</a>
+              </nav>
+            </ng-template>
+          </ion-popover>
+        }
         <div [ngStyle]="{
           fontFamily: 'VarelaRound',
           textAlign: 'center',
@@ -20,10 +35,13 @@
       </div>
 
       <div class="content">
-        @if (selectedApproach$ | async; as selectedApproach) {
-          @for(contentObj of topic.content[selectedApproach.contentKey ?? selectedApproach.name]; track contentObj; let i = $index){
-          @if (!contentObj.onlyApproaches || contentObj.onlyApproaches.includes(selectedApproach.name)) {
-          <div>
+        @for (section of topic.sections; track $index) {
+          @if (section.blocks.length) {
+          <details class="topic-section" open>
+            <summary><h2>{{ section.title }}</h2></summary>
+            <div class="section-body">
+          @for (contentObj of section.blocks; track $index) {
+          <div class="content-block">
             @switch (contentObj.type) {
               @case ('img') {
                 <img [src]="contentObj.data" />
@@ -32,10 +50,7 @@
                 {{jsonEscape(contentObj.data)}}
               }
               @case ('bold') {
-                <!-- center the text -->
-                <div style="text-align: center;">
-                  <b>{{jsonEscape(contentObj.data)}}</b>
-                </div>
+                <b>{{jsonEscape(contentObj.data)}}</b>
               }
               @case ('headline') {
                 <div style="text-align: center;">
@@ -74,6 +89,10 @@
 
           </div>
           }
+            </div>
+          </details>
+          } @else {
+            <p class="section-label">{{ section.title }}</p>
           }
         }
       </div>

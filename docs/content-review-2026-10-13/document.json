@@ -1,0 +1,17 @@
+{
+  "status": "google_document_shared_for_review",
+  "google_account": "shai.rubin@xorcom.com",
+  "authorized_editor": "rubinshai@gmail.com",
+  "authorized_editor_role": "writer",
+  "google_document_id": "1NdEgcKibp-XvkdXLhBJmG1OpzTthO_Wd3Txlp7IuUvM",
+  "google_document_url": "https://docs.google.com/document/d/1NdEgcKibp-XvkdXLhBJmG1OpzTthO_Wd3Txlp7IuUvM/edit?usp=drivesdk",
+  "sharing_verified_on": "2026-10-13",
+  "empty_google_document_id": "1y26E8Pa6mKUMiw_kGrvtlqMVqkk8gHE6RQZJwRLO1Ag",
+  "empty_google_document_url": "https://docs.google.com/document/d/1y26E8Pa6mKUMiw_kGrvtlqMVqkk8gHE6RQZJwRLO1Ag/edit?usp=drivesdk",
+  "google_folder_id": "1A_yj-5GlQ2rjsmLh76X47flzuLGmhoQY",
+  "local_document": "topics-review.docx",
+  "source_snapshot": "topics.original.json",
+  "mapping": "mapping.json",
+  "mapping_offsets_scope": "initial planned text before tables; not current Google Docs indexes",
+  "sync_method": "Compare the edited document with this baseline and map each topic, approach and table back to its original paths. Preserve onlyApproaches and types. Review changes to calendar behavior separately."
+}

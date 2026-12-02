@@ -34,10 +34,9 @@ ion-searchbar {
   flex-direction: column;
   width: 73.5vw;
   font-size: 0.75rem;
-  min-height: 35vh;
-  flex: 4 1 34vh;
+  min-height: 0;
   margin-bottom: 0.5rem;
-  overflow: scroll;
+  overflow: visible;
 
   & .mikveh {
     display: flex;
@@ -213,8 +212,12 @@ ion-skeleton-text {
 }
 
 .skeleton-wrapper {
-  overflow: scroll;
-  min-height: 35vh;
+  overflow: visible;
+  min-height: 0;
   margin-bottom: 0.5rem;
 
 }
+google-map { width: 100%; flex: 0 0 auto; margin-bottom: 1rem; }
+
+ion-button::part(native) { color: #49343a; }
+:host > ion-button { --background: #fff1f2; --color: #49343a; }

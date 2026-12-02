@@ -1,0 +1,61 @@
+workflows:
+  android-validation:
+    name: Android production build validation
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      node: 22.16.0
+      java: 21
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Build production web app and sync Android
+        script: |
+          set -eu
+          npm run build
+          npx cap sync android
+      - name: Install Android SDK
+        script: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - name: Build test APK and unsigned release bundle
+        script: |
+          set -eu
+          cd android
+          ./gradlew --no-daemon :app:assembleDebug :app:bundleRelease :app:lintRelease
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk
+      - android/app/build/outputs/bundle/release/*.aab
+      - android/app/build/reports/lint-results-release.html
+
+  ios-validation:
+    name: iOS simulator production build validation
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 22.16.0
+      xcode: 26.0
+      cocoapods: default
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Build production web app and sync iOS
+        script: |
+          set -eu
+          npm run build
+          npx cap sync ios
+      - name: Build without Apple credentials
+        script: |
+          set -eu
+          xcodebuild build \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/ios/Build/Products/Release-iphonesimulator/App.app \
+            build/ios/Mikveh4u-simulator.zip
+    artifacts:
+      - build/ios/Mikveh4u-simulator.zip
+      - /tmp/xcodebuild_logs/*.log

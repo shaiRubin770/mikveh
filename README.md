@@ -337,6 +337,9 @@ remains pending; browser unit coverage is not native device verification.
 
 ## Running the app yourself
 
+For store preparation, cloud build workflows, signing prerequisites and native
+acceptance checks, see [Store release preparation](docs/store-release.md).
+
 You need [Node.js](https://nodejs.org/) (v18+) installed.
 
 ### 1. Install dependencies

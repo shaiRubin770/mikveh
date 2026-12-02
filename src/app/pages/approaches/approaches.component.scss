@@ -22,3 +22,24 @@ ion-footer {
   height: clamp(72px, 11vh, 96px);
   height: clamp(72px, 11dvh, 96px);
 }
+
+:host { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+ion-content { flex: 1 1 0; min-height: 0; }
+ion-footer {
+  display: flex;
+  align-items: stretch;
+  flex: 0 0 auto;
+  background: white;
+  padding-bottom: var(--ion-safe-area-bottom, 0px);
+}
+app-footer-swiper { flex: 1; min-width: 0; }
+.topic-arrow {
+  flex: 0 0 32px;
+  padding: 0;
+  border: 0;
+  background: white;
+  color: #79535c;
+  font-size: 1.4rem;
+}
+
+.topic-arrow:disabled { opacity: 0.3; }

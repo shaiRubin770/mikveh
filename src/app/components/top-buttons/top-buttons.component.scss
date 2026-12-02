@@ -1,119 +1,33 @@
-
-
-
-
-:host {
-  background: var(--app);
+.reading-settings {
+  position: absolute; left: 64px; top: 14px;
+  min-height: 36px; border: 1px solid #9c646b; border-radius: 1rem;
+  background: #fff1f2; color: #49343a; padding: 0.25rem 0.6rem; font-size: 0.75rem;
+}
+.reading-controls {
+  padding: 1rem; color: #111; background: #fffafb;
+  p { margin: 0.75rem 0 0.5rem; }
+}
+.reading-options {
+  display: flex; gap: 0.5rem; align-items: center; justify-content: space-between;
+  button { min-width: 48px; min-height: 44px; border: 1px solid #79535c; border-radius: 0.5rem; background: white; color: #111; }
+  button[aria-pressed='true'] { background: #f3d1ce; border-width: 2px; }
 }
 
-// img {
-//   height: 5vh;
-//   width: 5vh;
-//   object-fit: cover;
-//   border-radius: 50%;
-// }
-
-ion-fab-button {
-  --box-shadow: none;
-  margin: 0;
+:host { display: block; height: 100%; position: relative; background: var(--app); }
+.menu-controls { position: absolute; left: 0; top: 8px; }
+.approach-picker {
+  position: absolute; right: 12px; top: 4px; height: 56px;
+  max-width: calc(100% - 136px); display: flex; align-items: center; gap: 0.5rem;
+  padding: 0 0.5rem; border: 0; border-radius: 1rem; background: transparent;
+  color: #79535c; font: 0.85rem 'VarelaRound', sans-serif; text-align: start;
+  img { width: 42px; height: 42px; object-fit: contain; }
+  span { min-width: 0; }
+  &:focus-visible { outline: 2px solid #79535c; }
+}
+.approach-options {
+  display: grid; gap: 0.5rem; padding: 1rem; background: #fffafb; color: #111;
+  button { padding: 0.75rem; min-height: 44px; border: 1px solid #a77a7a; border-radius: 0.5rem; background: white; color: #111; }
+  button[aria-pressed='true'] { background: #f3d1ce; }
 }
 
-ion-fab-button::part(close-icon) {
-  display: none;
-  // background:url("/src/assets/icon/ahita\ bachur.png");
-}
-
-ion-fab-list {
-  align-items: baseline;
-  margin-top: 3rem;
-  transform: translateX(0.5rem);
-
-  ion-fab-button::part(native) {
-    border-radius: 0;
-    text-wrap: wrap;
-    background: #E89F9F;
-    font-family: 'Heebo-Regular';
-    font-size: 0.6rem;
-    color: #000000;
-    padding: 0 0.5rem;
-    width: 5.25rem;
-    min-height: 2.25rem;
-    line-height: 1.1;
-
-
-  }
-  ion-fab-button.active::part(native) {
-    color: #FFFFFF;
-  }
-
-  ion-fab-button:last-child::part(native){
-    border-radius: 100% 0% 50% 50% / 0% 0% 100% 100%;
-    position: relative;
-    padding: 0rem 0.5rem 0.5rem 0.5rem;
-    height: 2rem;
-    transform: translateY(-1px);
-    & ion-text{
-      height: -webkit-fill-available;
-    }
-  }
-
-  ion-text{
-    text-align: center;
-    padding: 10px 0.5rem;
-  }
-}
-
-ion-fab.shita-main {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--app);
-  margin: 0rem 1rem 0 1rem;
-  padding: 0.5rem;
-}
-
-
-ion-fab.shita-alt {
-  background: #E89F9F;
-  margin: 0rem 1rem 0;
-  padding: 0.5rem;
-  border-radius: 50% 50% 0 0;
-}
-
-ion-fab.whatsapp {
-  margin: 0.5rem 1.5rem 1.5rem 1.5rem;
-  padding: 0.5rem;
-}
-
-ion-menu-button {
-  margin: 0.5rem 1rem;
-  color: #d78788;
-  pointer-events: auto;
-}
-
-ion-buttons {
-  position: absolute;
-  inset: 0;
-  direction: ltr;
-  height: 4rem;
-  justify-content: flex-start;
-  pointer-events: none;
-}
-
-::ng-deep ion-button.routActive {
-  color: black;
-}
-
-
-::ng-deep ion-button {
-  color: #FFFFFF;
-
-}
-
-.shita-text{
-  position: absolute;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: #d78788;
-  top: 50%;
-}
+.menu-controls ion-menu-button { color: #79535c; }
