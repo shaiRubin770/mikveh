@@ -175,3 +175,14 @@ Start with aggregate downloads/installations by date and store, plus available r
 מסלול **Closed testing – Alpha**, מזהה `4700922813615872937`: נבחרה ישראל, צורפה מספריית Google החבילה הקיימת **1 (1.0)** (API24+, target36), ונשמרו הערות גרסה בעברית. בבדיקת הגרסה הופיעו שתי אזהרות בלבד: אין עדיין רשימת בודקים, ואין קובץ deobfuscation (הבנייה אינה משתמשת ב־minify). הגרסה נשמרה לקראת הגשה.
 
 **13 שינויים נשלחו לבדיקה בהצלחה** דרך Publishing overview, כולל גרסת Alpha, דף החנות והצהרות התוכן/פרטיות. המצב המאומת: **Changes in review / Running quick checks for commonly found issues**, עם עד 14 דקות לבדיקות המקדימות בעת הצפייה. לאחר שהן יסתיימו בהצלחה ההגשה תעבור לבדיקת Google. Managed publishing off; אישור צפוי להפיץ למסלול הסגור בלבד, ולא לייצור. אין בודקים מוגדרים עדיין, כך שהגרסה אינה זמינה למשתמשות ואין ספירת 14 ימים פעילה. נדרשות כתובות הבודקים כדי להפעיל השתתפות אמיתית של לפחות 12 בודקים ברצף 14 ימים, ולאחר מכן בקשת גישה לייצור.
+
+
+### Closed testing update — 2026-12-02
+
+- User authorized uploading the tester fixes to the existing Google Play closed test.
+- Before submission, Console confirmed Alpha was Active with release `1 (1.0)` and the Dashboard marked the minimum 12 opted-in testers requirement complete. The continuous 14-day requirement remains pending. No track, country or tester configuration was changed.
+- Android version increased to `2 (1.0.1)`, retaining `com.mikveh4u.app`, min SDK 24, target SDK 36 and the existing upload signing key.
+- Production web build, Capacitor Android sync, signed APK/AAB and release lint succeeded. Lint: 0 errors, 18 warnings. APK signature verified; AAB JAR signature verified (self-signed upload certificate warning expected). Packaged production JavaScript matches the built web output. The 16 focused navigation, topic, location and search tests passed before this release build. No new native-device runtime test was performed for this update.
+- Uploaded AAB SHA-256: `4311859e99101fb6579f9f613071e6c8fcd41e5cc4c313be2572fa81d4206c60`. Console accepted the bundle, confirmed unchanged supported-device counts and showed one non-blocking deobfuscation-file warning; minification is disabled.
+- Submitted exactly one change for review: `Closed testing - Alpha`, release `2 (1.0.1)`, full rollout. Track ID remains `4700922813615872937`. Hebrew release notes describe navigation/scrolling fixes, selected-topic indication, mikveh search/location and reading/accessibility improvements.
+- Verified final Console status: **Changes in review**, **Running quick checks for commonly found issues** (up to 14 minutes shown). After successful checks the release proceeds to Google review. **Managed publishing off**; approval should publish to this existing closed track. This is submission confirmation, not confirmation of approval or availability to testers.
