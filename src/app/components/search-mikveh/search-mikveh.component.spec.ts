@@ -17,17 +17,17 @@ describe('SearchMikvehComponent responsiveness', () => {
     center = new BehaviorSubject({ lat: 31, lng: 35 });
     TestBed.configureTestingModule({ imports: [SearchMikvehComponent], providers: [
       { provide: DalService, useValue: { getMikvehList: () => source } },
-      { provide: LocationService, useValue: { mapCenter$: center,
+      { provide: LocationService, useValue: { coordinates$: center,
         calcDistance: (a: number, b: number, c: number, d: number) => Math.hypot(a - c, b - d) } },
       { provide: EventsService, useValue: { candleLighting$: of(new Date()), shabatHavdalah$: of(new Date()) } },
     ] }).overrideComponent(SearchMikvehComponent, { set: { template: '', imports: [] } });
   });
 
-  it('keeps the latest query and map center immediately, sharing one data subscription', () => {
+  it('keeps the latest query and location immediately, sharing one data subscription', () => {
     const component = TestBed.createComponent(SearchMikvehComponent).componentInstance;
     let latest: any[] = [];
     const list = component.mikvehs$.subscribe(value => latest = value);
-    const markers = component.mikvehs$.subscribe();
+    const secondSubscriber = component.mikvehs$.subscribe();
     expect(source.observers.length).toBe(1);
     expect(latest[0].id).toBe('a');
     component.search({ target: { value: 'חוף' } });
@@ -36,11 +36,11 @@ describe('SearchMikvehComponent responsiveness', () => {
     center.next({ lat: 32, lng: 34 });
     expect(latest[0].id).toBe('b');
     list.unsubscribe();
-    markers.unsubscribe();
+    secondSubscriber.unsubscribe();
     expect(source.observers.length).toBe(0);
   });
 
-  it('times out a stalled first load and can retry without constructing the map', fakeAsync(() => {
+  it('times out a stalled first load and can retry without reloading the screen', fakeAsync(() => {
     const component = TestBed.createComponent(SearchMikvehComponent).componentInstance;
     // The shared DAL can still be connecting when the screen opens.
     const stalled = new Subject<any[]>();
@@ -50,7 +50,6 @@ describe('SearchMikvehComponent responsiveness', () => {
     tick(12001);
     expect(latest).toEqual([]);
     expect(component.searchError()).toContain('לא נטענה');
-    expect(component.showMap()).toBeFalse();
     component.retrySearch();
     stalled.next(rows);
     expect(latest.length).toBe(2);

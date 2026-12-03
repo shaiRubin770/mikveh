@@ -10,10 +10,10 @@
 <ng-container *ngIf="mikvehs$ | async as mikvehs; else loading">
   <ion-searchbar [dir]="'rtl'" placeholder="חפשי כאן" [debounce]="150" (ionInput)="search($event)"></ion-searchbar>
 
-  <div class="wrapper" #wrapper>
+  <div class="wrapper">
     <!-- {{this.isLoading()  ? 'טוען...' : 'תוצאות:'}} -->
     @for(mikveh of mikvehs.slice(0, visibleCount()); track mikveh.id; let idx = $index ){
-    <div class="mikveh" #dynamicElement [ngClass]="{expanded: mikveh['expanded']}" (click)="flipOnClick(mikveh)"
+    <div class="mikveh" [ngClass]="{expanded: mikveh['expanded']}" (click)="flipOnClick(mikveh)"
       [id]="mikveh.id">
       <div class="details">
         <div class="name title" style="margin: 0;">
@@ -137,29 +137,3 @@
     @if (!mikvehs.length && !searchError()) { <p role="status">לא נמצאו מקוואות לחיפוש זה.</p> }
   </div>
 </ng-container>
-
-
-@if (!showMap()) {
-  <ion-button fill="clear" [disabled]="mapLoading()" (click)="openMap()">{{ mapLoading() ? 'טוענת מפה…' : 'הצגת מפה' }}</ion-button>
-  @if (mapError()) { <p role="status">{{ mapError() }}</p> }
-} @else {
-<google-map #googleMap [center]="(center$ | async) || { lat: 1.768318, lng: 35.213711 }" [zoom]="15" [autofocus]="true"
-  [dir]="'rtl'" lang="iw" [height]="'260px'" [width]="'100%'" [style]="{ borderRadius: '1rem' }" mapId="3dedb5ed63e348"
-  [options]="{
-    controlSize: 20,
-    clickableIcons: false,
-    disableDefaultUI: true,
-  }" (mapDragend)="mapDragend()">
-  <!-- <map-marker *ngIf="center$ | async as center" [position]="center" /> -->
-  <!-- <map-advanced-marker
-    *ngIf="center$ | async as center"
-    [position]="center"
-
-  ></map-advanced-marker> -->
-
-  @for(mikveh of (mikvehs$ | async)?.slice(0, visibleCount()); track mikveh.id; let idx = $index ){
-  <map-advanced-marker [position]="{ lat: mikveh.lat, lng: mikveh.lng }" [title]="mikveh.name"
-    (mapClick)="markClick(mikveh)"></map-advanced-marker>
-  }
-</google-map>
-}

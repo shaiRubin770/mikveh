@@ -192,18 +192,6 @@ ion-searchbar {
   justify-content: start;
 }
 
-google-map {
-  display: flex;
-  margin-top: auto;
-
-
-  & ::ng-deep {
-    .map-container {
-      border-radius: 1rem;
-    }
-  }
-}
-
 ion-skeleton-text {
   width: -webkit-fill-available;
   height: 4rem;
@@ -217,7 +205,6 @@ ion-skeleton-text {
   margin-bottom: 0.5rem;
 
 }
-google-map { width: 100%; flex: 0 0 auto; margin-bottom: 1rem; }
 
 ion-button::part(native) { color: #49343a; }
 :host > ion-button { --background: #fff1f2; --color: #49343a; }

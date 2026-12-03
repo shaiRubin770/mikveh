@@ -21,7 +21,7 @@ These dates depend on the family's tradition — **Chabad** or **Sephardi**. The
 
 **Mikveh4U does all of this counting for you.** You enter the events you observed (for example: "I saw a period today" or "I made a Hefsek Tahara today"), and the app marks the upcoming relevant days on a calendar with clear Hebrew explanations.
 
-It also uses your phone's location to show the closest Mikveh on a map.
+It also uses your phone's location to list nearby Mikvehs and open external navigation to the selected Mikveh.
 
 ---
 
@@ -39,7 +39,7 @@ It also uses your phone's location to show the closest Mikveh on a map.
   - the day from which one may start checking for Hefsek Tahara,
   - the seven clean days,
   - the days of "concern" for next month (Veset HaChodesh, Onah Beinonit).
-- **Find a nearby Mikveh** – the app detects your location and shows the closest city / Mikveh on Google Maps.
+- **Find a nearby Mikveh** – the app detects your location, lists nearby Mikvehs and opens the selected location in an external maps app.
 - **Works on phone and web** – installable as an Android / iOS app (via Capacitor) or used in a browser.
 - **Data stays on your device** – events are saved locally using Ionic Storage. Nothing personal is sent to a server.
 
@@ -66,7 +66,7 @@ All your events are kept on your own phone.
 - **Framework:** [Ionic](https://ionicframework.com/) + [Angular](https://angular.dev/) (standalone components).
 - **Mobile packaging:** [Capacitor](https://capacitorjs.com/) for Android and iOS.
 - **Hebrew dates & locations:** [`@hebcal/core`](https://github.com/hebcal/hebcal-es6), `@hebcal/cities`, `jewish-date`.
-- **Maps:** Google Maps JavaScript SDK (`@angular/google-maps`).
+- **Navigation:** external maps links using each Mikveh’s saved coordinates; no embedded Maps SDK or Maps API key.
 - **Location:** `@capacitor/geolocation`.
 - **Local storage:** `@ionic/storage-angular`.
 - **Hosting (web):** Firebase Hosting.

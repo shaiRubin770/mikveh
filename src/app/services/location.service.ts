@@ -7,7 +7,7 @@ import {
   IOSSettings,
   NativeSettings,
 } from 'capacitor-native-settings';
-import { BehaviorSubject, map, Observable, shareReplay, tap } from 'rxjs';
+import { BehaviorSubject, map, shareReplay, tap } from 'rxjs';
 import citiesObj from '../../assets/data/cities.json';
 import { CacheService } from './cache.service';
 import { Locale, Location } from '@hebcal/core';
@@ -41,16 +41,6 @@ export class LocationService {
   isNative = Capacitor.isNativePlatform(); // true on iOS/Android, false on web
   platform = Capacitor.getPlatform();
   closestCity: Location ;
-
-  mapCenter$: Observable<google.maps.LatLngLiteral> = this.coordinates$.pipe(
-    map((coordinates) => {
-      const rtn: google.maps.LatLngLiteral = {
-        lat: coordinates.lat,
-        lng: coordinates.lng,
-      };
-      return rtn;
-    })
-  );
 
   closestCity$ = this.coordinates$.pipe(
     map(({ lat, lng }) => {

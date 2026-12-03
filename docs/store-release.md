@@ -1,5 +1,13 @@
 # Store release preparation
 
+## Official release preparation — embedded map removal (2026-12-03)
+
+- User chose to keep the existing simple mikveh list and external per-mikveh navigation, removing the embedded map and its button without adding replacement controls.
+- Removed the Maps key, loader, Angular Maps dependencies and map-only code from current source. Location-based search and saved-coordinate navigation are retained. Firebase configuration remains necessary for content and the mikveh directory.
+- Updated the bundled privacy page for external navigation. Hosted pages and store privacy declarations have not been changed; review them against the official release before submission.
+- Production web build and 13 focused search/location/menu tests passed; local browser verification confirmed live mikveh results, filtering and retained coordinate links with no embedded map or Maps script.
+- No Cloud settings, key revocation, Git history rewrite, deployment, store upload or tester-app update was performed. The old key remains exposed in Git history and installed builds; schedule restriction/revocation separately after older versions are accounted for. Native device acceptance remains required before official release.
+
 ## Current preparation (2026-11-25)
 
 - Android compile/target SDK: 36. Existing AGP 8.11.1 / Gradle 8.13 supports this API level.
