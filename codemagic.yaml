@@ -27,7 +27,7 @@ workflows:
       - android/app/build/reports/lint-results-release.html
 
   ios-validation:
-    name: iOS simulator production build validation
+    name: iOS simulator and device production build validation
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
@@ -44,7 +44,8 @@ workflows:
           npx cap sync ios
       - name: Build without Apple credentials
         script: |
-          set -eu
+          set -euo pipefail
+          mkdir -p build/ios/logs
           xcodebuild build \
             -workspace ios/App/App.xcworkspace \
             -scheme App \
@@ -52,10 +53,69 @@ workflows:
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build/ios \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/ios/logs/simulator.log
           ditto -c -k --sequesterRsrc --keepParent \
             build/ios/Build/Products/Release-iphonesimulator/App.app \
             build/ios/Mikveh4u-simulator.zip
+      - name: Validate device archive without signing
+        script: |
+          set -euo pipefail
+          xcodebuild archive \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/ios/Mikveh4U-unsigned.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/ios/logs/device-archive.log
     artifacts:
       - build/ios/Mikveh4u-simulator.zip
+      - build/ios/logs/*.log
+      - /tmp/xcodebuild_logs/*.log
+
+  # Run manually after Apple membership approval and signing setup.
+  # Produces an IPA for review; uploading it is a separate action.
+  ios-distribution:
+    name: iOS signed App Store build (no upload)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 22.16.0
+      xcode: 26.0
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.mikveh4u.app
+      vars:
+        # Increment before each upload to App Store Connect.
+        IOS_BUILD_NUMBER: "1"
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Build production web app and sync iOS
+        script: |
+          set -eu
+          npm run build
+          npx cap sync ios
+      - name: Set build number
+        script: |
+          set -eu
+          case "$IOS_BUILD_NUMBER" in
+            ''|*[!0-9]*|0*) echo 'IOS_BUILD_NUMBER must be a positive integer without leading zeros'; exit 1 ;;
+          esac
+          cd ios/App
+          agvtool new-version -all "$IOS_BUILD_NUMBER"
+      - name: Apply App Store signing profiles
+        script: xcode-project use-profiles
+      - name: Archive and export signed IPA
+        script: |
+          set -eu
+          xcode-project build-ipa \
+            --workspace ios/App/App.xcworkspace \
+            --scheme App \
+            --config Release
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/xcarchive/*.xcarchive
       - /tmp/xcodebuild_logs/*.log

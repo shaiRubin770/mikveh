@@ -36,9 +36,18 @@ Validated locally on 2026-11-24:
 Connect this repository to Codemagic after the account is available, and choose a workflow:
 
 1. `android-validation`: Node 22, Java 21, production Angular build, Capacitor Android sync, debug APK, unsigned release AAB and release lint report.
-2. `ios-validation`: Xcode 26.0, production Angular build, Capacitor iOS sync (including CocoaPods), unsigned simulator build and zipped `.app` artifact. This does not need Apple signing credentials, cannot be installed on a physical iPhone, and is not an App Store upload.
+2. `ios-validation`: Xcode 26.0, production Angular build, Capacitor iOS sync (including CocoaPods), unsigned simulator build and zipped `.app` artifact, followed by an unsigned device archive. This does not need Apple signing credentials, cannot be installed on a physical iPhone, and is not an App Store upload.
+3. `ios-distribution`: manually run signed App Store archive/IPA export, requiring matching distribution signing assets in Codemagic. Set `IOS_BUILD_NUMBER` before each new upload. This workflow does not upload or publish the app.
 
-Both workflows run `npm ci` against the committed lockfile. These workflows do not use upload credentials. Signed local Android builds use the script below; iOS distribution signing and store uploads still require account enrollment. Codemagic build usage may incur charges according to the selected plan.
+All workflows run `npm ci` against the committed lockfile. The validation workflows do not use upload credentials. Signed local Android builds use the script below; iOS distribution signing and store uploads still require account enrollment. Codemagic build usage may incur charges according to the selected plan.
+
+### iOS preparation update (2026-12-03)
+
+The user has now enrolled in Apple Developer and reports `Shai Rubin (Pending)`, with an Apple estimate of two business days. This supersedes older entries saying Apple is outside the active scope or enrollment has not started; active membership has not been verified. The user has since created a personal Codemagic account, observed as Shai Rubin in the in-app browser. No applications are connected yet; the GitHub connection wizard shows `Next: Install App`. Opening that step was blocked by automatic approval review pending explicit authorization for the GitHub integration. See [the iOS setup and acceptance checklist](ios-release-he.md).
+
+The validation workflow now also checks an unsigned device archive and retains Xcode logs. A separate manual `ios-distribution` workflow prepares a signed IPA after signing setup, without store upload. Xcode generic versioning is enabled for `agvtool` build numbering. Local production web build and `cap copy ios` succeeded; icon dimensions/opacity, YAML/shell syntax and XML were checked. Xcode/CocoaPods, Codemagic execution, archive privacy review and device acceptance remain unverified. Browser attachment failed with “Browser attachment requires a network policy”, so account setup could not be performed through the agent's browser connection.
+
+The in-app browser connection subsequently worked. The user chose to update **`shaiRubin770/mikveh`**, building specifically from **`dev`**, based on the latest source `dev` HEAD plus the iOS preparation. Source `origin/dev` was fetched and verified at `bf3b4d8`; the fork's `dev` was 59 commits behind with no unique commits. The user explicitly approved the GitHub App's displayed permissions for this repository only. The installation attempt reached GitHub `Confirm access`; authentication completion and the final integration state remain to be verified.
 
 Local Android equivalent (use your installed JDK and SDK locations):
 
