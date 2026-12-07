@@ -15,6 +15,7 @@ describe('LocationService permission recovery', () => {
   beforeEach(() => {
     localStorage.removeItem('selected-location-city');
     spyOn(Capacitor, 'isNativePlatform').and.returnValue(true);
+    spyOn(Capacitor, 'getPlatform').and.returnValue('android');
     check = jasmine.createSpy('checkPermissions').and.resolveTo({ location: 'denied', coarseLocation: 'denied' });
     request = jasmine.createSpy('requestPermissions').and.resolveTo({ location: 'denied', coarseLocation: 'denied' });
     position = jasmine.createSpy('getCurrentPosition').and.resolveTo({ coords: { latitude: 32, longitude: 34 } } as any);
@@ -116,5 +117,38 @@ describe('LocationService permission recovery', () => {
     expect(request).toHaveBeenCalledTimes(1);
     expect(service.locationAvailable()).toBeTrue();
     expect(service.locationMessage()).toBe('');
+  });
+
+  it('requests only approximate permission on Android and uses the resulting location', async () => {
+    check.and.resolveTo({ location: 'prompt', coarseLocation: 'prompt' });
+    request.and.resolveTo({ location: 'denied', coarseLocation: 'granted' });
+    const service = TestBed.inject(LocationService);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(request).toHaveBeenCalledOnceWith({ permissions: ['coarseLocation'] });
+    expect(position).toHaveBeenCalledOnceWith(jasmine.objectContaining({ enableHighAccuracy: false }));
+    expect(service.locationAvailable()).toBeTrue();
+    const citySubscription = service.closestCity$.subscribe(city => expect(city.getName()).toBeDefined());
+    citySubscription.unsubscribe();
+  });
+
+  it('keeps the fallback usable when approximate permission is refused', async () => {
+    check.and.resolveTo({ location: 'prompt', coarseLocation: 'prompt' });
+    const service = TestBed.inject(LocationService);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(request).toHaveBeenCalledOnceWith({ permissions: ['coarseLocation'] });
+    expect(position).not.toHaveBeenCalled();
+    expect(service.locationAvailable()).toBeFalse();
+    expect(service.coordinates$.value).toEqual({ lat: 31.768318, lng: 35.213711 });
+    expect(service.locationMessage()).toContain('הרשאת המיקום לא אושרה');
+  });
+
+  it('uses the location permission alias on iOS', async () => {
+    (Capacitor.getPlatform as jasmine.Spy).and.returnValue('ios');
+    check.and.resolveTo({ location: 'prompt', coarseLocation: 'prompt' });
+    request.and.resolveTo({ location: 'granted', coarseLocation: 'granted' });
+    const service = TestBed.inject(LocationService);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(request).toHaveBeenCalledOnceWith({ permissions: ['location'] });
+    expect(service.locationAvailable()).toBeTrue();
   });
 });

@@ -159,11 +159,14 @@ export class LocationService {
 
   async getCurrentLocationNative(requestPermission = false, grantedOnly = false) {
     let permissions = await this.geolocation.checkPermissions();
-    const granted = () => permissions.location === 'granted' || permissions.coarseLocation === 'granted';
+    const permissionState = () => this.platform === 'android' ? permissions.coarseLocation : permissions.location;
+    const granted = () => permissionState() === 'granted';
     // A previous refusal must never send the user out of the app at startup.
     // Only a deliberate retry may request permission again.
-    if (!granted() && !grantedOnly && (requestPermission || permissions.location === 'prompt')) {
-      permissions = await this.geolocation.requestPermissions();
+    if (!granted() && !grantedOnly && (requestPermission || permissionState() === 'prompt')) {
+      permissions = await this.geolocation.requestPermissions({
+        permissions: [this.platform === 'android' ? 'coarseLocation' : 'location'],
+      });
     }
     if (!granted()) {
       this.locationMessage.set('הרשאת המיקום לא אושרה. אפשר להמשיך לפי ירושלים, או לאשר מיקום בהרשאות האפליקציה.');

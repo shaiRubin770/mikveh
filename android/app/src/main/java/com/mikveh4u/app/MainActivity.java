@@ -10,6 +10,13 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override
+    protected void load() {
+        // Override the bundled plugin before the bridge exposes it to JavaScript.
+        registerPlugin(CoarseGeolocationPlugin.class);
+        super.load();
+    }
+
+    @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 

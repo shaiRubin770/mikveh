@@ -1,5 +1,12 @@
 # Store release preparation
 
+## Android approximate location preparation (2026-12-07)
+
+- Removed `ACCESS_FINE_LOCATION`; Android now requests only `ACCESS_COARSE_LOCATION`. Kept low-accuracy position reads, manual city selection and permission-denial fallback.
+- Added an app-local Capacitor 6 Geolocation subclass with both permission aliases mapped to coarse location. This also prevents the upstream pre-Android-12 position path from requesting an undeclared fine-location permission. iOS retains its `location` permission alias.
+- Validation: 14 focused location/search browser tests and 2 Android plugin unit tests passed. Production web build and Android Java compilation succeeded. The merged debug manifest contains coarse location and no fine/background location. Existing build-size/CommonJS and Gradle warnings remain.
+- This is source preparation only: no store upload, deployment or installed-app update. Physical-device checks of the approximate permission prompt, nearby ordering and local times remain required before release. Existing Play builds still require follow-up before the January 27, 2027 policy deadline.
+
 ## Official release preparation — embedded map removal (2026-12-03)
 
 - User chose to keep the existing simple mikveh list and external per-mikveh navigation, removing the embedded map and its button without adding replacement controls.
