@@ -1,5 +1,15 @@
 # Store release preparation
 
+## Google Play production access (2026-12-16)
+
+- Play Console confirmed all three closed-test milestones, including the 14-day continuous opt-in requirement. The production-access application was submitted at 10:17 Israel time. The Dashboard confirmed that Google received it and is reviewing it. Production remains inactive; the usual decision time shown is seven days or less.
+- The signed Android candidate is `3 (1.0.2)`, package `com.mikveh4u.app`, target SDK 36. It was built from fork `dev` at `7461f7590b7288fb9d35599d717b23bd6cd95ccd`, plus the release version and privacy page changes. Its AAB SHA-256 is `c50fbdf6bb21b5b007cc043e7bab0c014a7f4b37f5363eb55b3f69bd0be951bb`. Build, signature verification and release lint passed (0 errors, 18 warnings). The packaged permissions and Android 15 emulator prompt showed approximate location only. All 454 Angular tests passed.
+- The Hebrew short and full descriptions and five 1080×1920 phone screenshots were saved as a Play Console draft. The images show home, calendar, mikveh search, guidance and daily times in the signed Android build. The new copy describes the current reading controls, local calendar, city selection, and external mikveh navigation.
+- On the Android 15 emulator, the signed APK loaded the mikveh directory, opened the Hebrew content and calendar in airplane mode, and retained a sample event after force-stop and relaunch. This run did not include a physical-device or reminder-delivery check.
+- App content still flags the existing location permission declaration, with a console deadline of January 28, 2027. Data safety currently declares precise location for the previously distributed builds. Recheck both after the new bundle replaces the older served builds. The new bundle declares coarse foreground location only.
+- After the user approved the Hosting update, published the revised privacy policy in live Hosting version `124599338fee31f3`. The file manifest changed only at `/privacy.html`. The public response matched the source page, and the support and admin URLs still loaded.
+- App Store work was paused at the user's request while Apple Developer enrollment is pending.
+
 ## Android approximate location preparation (2026-12-07)
 
 - Removed `ACCESS_FINE_LOCATION`; Android now requests only `ACCESS_COARSE_LOCATION`. Kept low-accuracy position reads, manual city selection and permission-denial fallback.
