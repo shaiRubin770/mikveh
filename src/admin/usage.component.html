@@ -1,0 +1,26 @@
+<div aria-labelledby="usage-heading" [attr.aria-busy]="busy()">
+  <div class="account-bar">
+    <h2 id="usage-heading">נתוני שימוש · Google Play</h2>
+    <button type="button" class="secondary small" [disabled]="busy()" (click)="load()">רענון</button>
+  </div>
+  @if (busy()) { <p role="status">טוען נתונים…</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (data(); as stats) {
+    <p class="note">נתונים לתקופה {{ (stats.periodStart + 'T00:00:00Z') | date:'dd/MM/yyyy':'UTC' }}–{{ (stats.periodEnd + 'T00:00:00Z') | date:'dd/MM/yyyy':'UTC' }}</p>
+    <dl class="usage-metrics">
+      <div><dt>מכשירים עם האפליקציה</dt><dd>{{ stats.installedDevices === null ? 'אין נתון' : (stats.installedDevices | number:'1.0-0') }}</dd></div>
+      <div><dt>התקנות ב־30 יום</dt><dd>{{ stats.installs30Days === null ? 'אין נתון' : (stats.installs30Days | number:'1.0-0') }}</dd></div>
+      <div><dt>הסרות ב־30 יום</dt><dd>{{ stats.uninstalls30Days === null ? 'אין נתון' : (stats.uninstalls30Days | number:'1.0-0') }}</dd></div>
+      <div><dt>דירוג ממוצע</dt><dd>{{ stats.averageRating === null ? 'אין נתון' : (stats.averageRating | number:'1.1-2') + ' / 5' }}</dd></div>
+    </dl>
+    <p class="note">מספר המכשירים כולל מכשירים פעילים עם האפליקציה ביום הדיווח האחרון. ההתקנות וההסרות נספרות לפי מכשירים.</p>
+    @if (stats.reportedDays30Days !== undefined && stats.reportedDays30Days < 30) {
+      <p class="note">זמינים דוחות עבור {{ stats.reportedDays30Days }} מתוך 30 ימים. סיכומי ההתקנות וההסרות יוצגו כשיהיו דוחות לתקופה מלאה.</p>
+    }
+    @if (stats.ratingAsOf) { <p class="note">הדירוג נכון ל־{{ (stats.ratingAsOf + 'T00:00:00Z') | date:'dd/MM/yyyy':'UTC' }}.</p> }
+    <p class="note">הדוחות של Google עשויים להתעכב ב־3–7 ימים. הסיכום עודכן ב־{{ stats.refreshedAt | date:'dd/MM/yyyy HH:mm' }}.</p>
+    @if (stale) { <p role="status">הנתונים האחרונים בני יותר משבוע. ממתינים לדוח מעודכן.</p> }
+  } @else if (!busy() && !error()) {
+    <p role="status">נתוני Google Play עדיין לא חוברו. הנתונים יופיעו כאן לאחר חיבור דוחות החנות.</p>
+  }
+</div>

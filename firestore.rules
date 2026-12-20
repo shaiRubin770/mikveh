@@ -18,6 +18,11 @@ service cloud.firestore {
       allow get: if isAppAdmin();
       allow write: if false;
     }
+    match /appStatistics/googlePlay {
+      allow get: if isAppAdmin()
+        && get(/databases/$(database)/documents/appAdmin/access).data.enabled == true;
+      allow write: if false;
+    }
     match /appContent/current {
       allow get: if true;
       allow create, update: if isAppAdmin()

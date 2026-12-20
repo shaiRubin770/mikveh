@@ -472,3 +472,83 @@ CHROME_BIN=$(which google-chrome) npx ng test --browsers=ChromeHeadlessNoSandbox
 ## Disclaimer
 
 This app is a **helper tool only**. It is not a substitute for asking a Rav. For any real-life halachic question please consult a qualified Rabbi.
+
+### Admin store statistics (live UI, 2026-12-17)
+
+The admin has a `נתוני שימוש` tab alongside content and advertisements. Switching
+between tabs preserves the content editor and its unsaved changes. The tab reads
+`appStatistics/googlePlay` from the server after admin sign-in. It displays four
+aggregate metrics, the reporting period, refresh time, and a stale-data notice.
+A missing document means the reports have not been connected. `null` means a
+metric is unavailable, while zero is displayed as zero. Read failures have a retry
+button. The consumer app does not read this document.
+
+The server-produced document contract is `StoreUsage` in
+`src/app/admin/admin-usage.service.ts` with these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `schemaVersion` | `1` |
+| `store` | `googlePlay` |
+| `periodStart`, `periodEnd` | ISO dates, inclusive 30-day reporting window |
+| `refreshedAt` | ISO timestamp of successful source refresh |
+| `installedDevices` | Active Device Installs on `periodEnd` (legacy Current Device Installs fallback), integer or `null` |
+| `installs30Days` | Sum of Daily Device Installs over all 30 days, integer or `null` |
+| `uninstalls30Days` | Sum of Daily Device Uninstalls over all 30 days, integer or `null` |
+| `averageRating` | Store-wide overall rating on `ratingAsOf`, 1–5 or `null` |
+| `ratingAsOf` | Rating overview date, ISO date or `null` |
+| `reportedDays30Days` | Available daily overview rows within the 30-day window |
+
+The live admin was deployed as Hosting version `7f1ed7466c4a5c77` using the
+existing non-admin manifest (112 app files retained). Firestore rules were deployed
+and the authenticated live tab was verified. Its initial summary was calculated
+from the real Play Console December overview download: report date 2026-12-12,
+11 active installed devices, 12 available daily rows. Thirty-day counts and rating
+remain unavailable because the reporting window is incomplete and Play Console
+has no ratings report yet. Calendar dates are rendered explicitly at midnight UTC.
+
+The Node 22 backend is in `functions/`, codebase `store-statistics`. It reads
+`gs://pubsite_prod_6609445324319876576/stats/{installs,ratings}/..._overview.csv`
+through Cloud Storage using the runtime identity
+`mikveh-play-statistics@mikveh-bo.iam.gserviceaccount.com`. It reads three months
+to cover rolling windows and reporting delays, decodes UTF-16, validates dates,
+and atomically updates the private summary. Missing files are allowed, while
+permission or network errors preserve the last successful document. No service
+account key was created. The identity is active in Play Console with read-only
+app information and bulk-report access (and its automatically included quality
+read permission).
+
+The function `syncGooglePlayStatistics` was deployed in `europe-west1` and is ACTIVE.
+Project IAM Admin (`roles/resourcemanager.projectIamAdmin`) was verified active for
+`rubinshai@gmail.com`, alongside Firebase Admin. The runtime identity now has
+`roles/datastore.user` on `mikveh-bo` and `roles/run.invoker` on the sync Cloud Run
+service. No further owner action is pending for synchronization.
+
+Cloud Scheduler job `firebase-schedule-syncGooglePlayStatistics-europe-west1` is
+ENABLED with schedule `0 8 * * *`, timezone `Asia/Jerusalem`, and bounded retries.
+An end-to-end test was invoked through Cloud Scheduler after IAM propagation.
+The function downloaded the real Play reports and atomically updated Firestore at
+`2026-12-20T11:55:02.981459Z`. The live admin refresh was verified to display the
+new report ending 2026-12-15, 9 active installed devices, and 15 reporting days.
+Thirty-day totals and rating remain null until the source has sufficient data.
+The initial connector-seeded summary has been replaced by this server sync.
+
+The user explicitly approved temporary `roles/cloudscheduler.jobRunner` access
+for the test. That temporary user grant was removed after successful verification.
+The Firebase connector's Firestore MCP call currently lacks `mcp.googleapis.com/tools.call`.
+Verification used the authenticated standard Firestore REST API and live admin.
+This connector permission does not affect the scheduled runtime or the admin UI.
+
+Validation passed for five report-parser/aggregation tests and 29 focused admin
+browser tests, the production admin build, and Firestore rule compilation. The
+new server dependencies have zero npm audit findings at installation.
+
+For the report integration, use one dimension of the installation export to avoid
+double counting. Sum only complete daily device-install/uninstall data across the
+inclusive window, including the previous month's report when needed. Missing days
+must yield `null` for the period metric. Publish the aggregate atomically from a
+server identity. Keep credentials server-side. Preserve the source reporting date
+when reports are delayed, and preserve the last successful summary on failures.
+Do not average country/version rating averages without their rating counts.
+Unavailable store-wide ratings must remain `null`. Reports can lag by 3–7 days.
+See [Google's report formats and access requirements](https://support.google.com/googleplay/android-developer/answer/6135870?hl=en).

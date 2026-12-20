@@ -8,10 +8,6 @@
   }
   @if (bundle) {
     <fieldset [disabled]="busy()">
-      <nav class="actions" aria-label="סוג תוכן">
-        <button [class.secondary]="tab !== 'content'" (click)="tab = 'content'">תכנים</button>
-        <button [class.secondary]="tab !== 'ads'" (click)="tab = 'ads'">פרסומות</button>
-      </nav>
       @if (tab === 'content') {
         <div class="selectors">
           <label>נושא<select [(ngModel)]="topicIndex">

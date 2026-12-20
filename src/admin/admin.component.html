@@ -14,7 +14,13 @@
           <p class="account" dir="ltr">{{ auth.email() }}</p>
           <button type="button" class="secondary small" [disabled]="auth.busy()" (click)="auth.signOut()">יציאה</button>
         </div>
-        <app-content-editor />
+        <nav class="actions admin-tabs" aria-label="תחומי ניהול">
+          <button type="button" [class.secondary]="tab !== 'content'" [attr.aria-pressed]="tab === 'content'" (click)="tab = 'content'">תכנים</button>
+          <button type="button" [class.secondary]="tab !== 'ads'" [attr.aria-pressed]="tab === 'ads'" (click)="tab = 'ads'">פרסומות</button>
+          <button type="button" [class.secondary]="tab !== 'usage'" [attr.aria-pressed]="tab === 'usage'" (click)="tab = 'usage'">נתוני שימוש</button>
+        </nav>
+        <app-content-editor [hidden]="tab === 'usage'" [tab]="tab === 'ads' ? 'ads' : 'content'" />
+        @if (tab === 'usage') { <app-admin-usage /> }
       }
       @case ('denied') {
         <h2>אין הרשאת ניהול לחשבון זה</h2>

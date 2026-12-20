@@ -1,4 +1,4 @@
-import { Component, HostListener, inject, OnDestroy, signal } from '@angular/core';
+import { Component, HostListener, inject, Input, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AdminContentService } from '../app/admin/admin-content.service';
 import { AdminAuthService } from '../app/admin/admin-auth.service';
@@ -18,7 +18,7 @@ export class EditorComponent implements OnDestroy {
   saved = false;
   topicIndex = 0;
   approach = 'chabad';
-  tab: 'content' | 'ads' = 'content';
+  @Input() tab: 'content' | 'ads' = 'content';
   previews: Record<string, string> = {};
   readonly approaches = [ { id: 'chabad', title: 'חב״ד' }, { id: 'sfarad_ovadia', title: 'הרב עובדיה יוסף' },
     { id: 'sfarad_mordechai_eliyahu', title: 'הרב מרדכי אליהו' } ];
