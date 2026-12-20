@@ -1,6 +1,9 @@
-import { inject, Injectable, Injector, runInInjectionContext } from '@angular/core';
-import { collection, collectionData, Firestore } from '@angular/fire/firestore';
-import { concat, from, map, Observable, of, shareReplay, switchMap, tap, catchError, filter, timeout } from 'rxjs';
+import { inject, Injectable, Injector, runInInjectionContext, signal } from '@angular/core';
+import { collection, collectionData, Firestore, onSnapshot } from '@angular/fire/firestore';
+import {
+  catchError, concat, concatMap, defer, EMPTY, filter, from, Observable, of,
+  share, ReplaySubject, tap, throwError, timeout,
+} from 'rxjs';
 import { IMikveh } from '../interfaces/mikveh.interface';
 import { query, limit, startAfter, getDocs } from '@angular/fire/firestore';
 import { environment } from '../../environments/environment';
@@ -15,30 +18,66 @@ export class DalService {
   private readonly injector = inject(Injector);
   cache = inject(CacheService);
 
-  private mikvehList$?: Observable<IMikveh[]>;
+  readonly showingSaved = signal(false);
+  readonly saveFailed = signal(false);
+  private latest: IMikveh[] = [];
 
-  constructor() {}
+  // Re-read on a new subscription after a retry or connectivity change.
+  private readonly mikvehList$ = defer(() => {
+    const saved$ = defer(async () => {
+      if (this.latest.length) return this.latest;
+      await this.cache.ready;
+      return this.cache.getMikvehResults();
+    }).pipe(
+      filter(rows => Array.isArray(rows) && rows.length > 0),
+      tap(rows => {
+        this.latest = rows;
+        this.showingSaved.set(true);
+      }),
+      catchError(() => EMPTY),
+    );
 
-  getMikvehList(): Observable<IMikveh[]> {
-    if (!this.mikvehList$) {
-      const live$ = runInInjectionContext(this.injector, () =>
-        collectionData(collection(this.afs, 'mikvehs'), { idField: 'id' }) as Observable<IMikveh[]>
-      ).pipe(
+    const updates$ = defer(() => {
+      if (!navigator.onLine) return this.latest.length ? EMPTY : throwError(() => new Error('Offline'));
+      return this.serverDirectory().pipe(
         timeout({ first: 2500 }),
         catchError(() => from(this.fetchPublicMikvehs())),
-        tap(rows => { void this.cache.ready.then(() => this.cache.storeMikvehResults(rows)).catch(() => {}); }),
+        concatMap(async rows => {
+          if (!rows.length) throw new Error('Empty directory');
+          this.latest = rows;
+          try {
+            await this.cache.ready;
+            await this.cache.storeMikvehResults(rows);
+            this.saveFailed.set(false);
+          } catch {
+            this.saveFailed.set(true);
+          }
+          return rows;
+        }),
+        tap(() => this.showingSaved.set(false)),
+        catchError(error => {
+          if (!this.latest.length) return throwError(() => error);
+          this.showingSaved.set(true);
+          return of(this.latest);
+        }),
       );
-      const cached$ = from(this.cache.ready.then(() => this.cache.getMikvehResults())).pipe(
-        timeout(500),
-        map(rows => Array.isArray(rows) ? rows : []),
-        catchError(() => of([] as IMikveh[])),
-      );
-      // Keep one shared list across openings; show the last saved list while
-      // Firestore connects instead of rebuilding the subscription each time.
-      this.mikvehList$ = concat(cached$.pipe(filter(rows => rows.length > 0)), live$).pipe(shareReplay({ bufferSize: 1, refCount: false }));
-    }
+    });
+    return concat(saved$, updates$);
+  }).pipe(share({ connector: () => new ReplaySubject<IMikveh[]>(1) }));
+
+  getMikvehList(): Observable<IMikveh[]> {
     return this.mikvehList$;
-  };
+  }
+
+  private serverDirectory(): Observable<IMikveh[]> {
+    return new Observable(subscriber => runInInjectionContext(this.injector, () =>
+      onSnapshot(collection(this.afs, 'mikvehs'), { includeMetadataChanges: true }, snapshot => {
+        // Firestore may initially emit a partial or empty local snapshot offline.
+        if (snapshot.metadata.fromCache || snapshot.empty) return;
+        subscriber.next(snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as IMikveh)));
+      }, error => subscriber.error(error))
+    ));
+  }
 
   private async fetchPublicMikvehs(): Promise<IMikveh[]> {
     const rows: IMikveh[] = [];

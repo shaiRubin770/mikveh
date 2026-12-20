@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { Capacitor } from '@capacitor/core';
 import { CacheService } from './cache.service';
 import { LOCATION_APP, LOCATION_API, LOCATION_SETTINGS, LocationService } from './location.service';
@@ -76,14 +76,110 @@ describe('LocationService permission recovery', () => {
     expect(service.coordinates$.value).toEqual({ lat: 32, lng: 34 });
   });
 
-  it('does not present the default city as a successful GPS fix when the device cannot supply coordinates', async () => {
+  it('recovers a cold Android fix after the first permission prompt', fakeAsync(() => {
+    check.and.resolveTo({ coarseLocation: 'prompt' });
+    request.and.callFake(async () => {
+      check.and.resolveTo({ coarseLocation: 'granted' });
+      return { coarseLocation: 'granted' };
+    });
+    position.and.callFake(async () => {
+      if (position.calls.count() === 1) throw new Error('location unavailable');
+      return { coords: { latitude: 32.965, longitude: 35.495 } };
+    });
+    const service = TestBed.inject(LocationService);
+    tick(1999);
+    expect(position).toHaveBeenCalledTimes(1);
+    expect(service.locationBusy()).toBeTrue();
+    tick(1);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(service.locationAvailable()).toBeTrue();
+    expect(service.locationBusy()).toBeFalse();
+    expect(service.coordinates$.value.lat).toBe(32.965);
+  }));
+
+  it('uses a seven-minute-old fix only on the last attempt and labels it', fakeAsync(() => {
+    check.and.resolveTo({ coarseLocation: 'granted' });
+    position.and.resolveTo({ timestamp: Date.now() - 420000, coords: { latitude: 32.965, longitude: 35.495 } });
+    const service = TestBed.inject(LocationService);
+    tick(3999);
+    expect(service.locationAvailable()).toBeFalse();
+    tick(1);
+    expect(position.calls.allArgs().map(([options]) => options.maximumAge)).toEqual([60000, 60000, 900000]);
+    expect(service.locationAvailable()).toBeTrue();
+    expect(service.usingLastKnown()).toBeTrue();
+    expect(service.coordinates$.value.lat).toBe(32.965);
+    tick(900000);
+    resume({ isActive: true });
+    tick(4000);
+    expect(service.usingLastKnown()).toBeFalse();
+    expect(service.locationAvailable()).toBeFalse();
+    expect(service.coordinates$.value.lat).toBe(31.768318);
+  }));
+
+  it('keeps a selected city if only an older device location is available', fakeAsync(() => {
+    localStorage.setItem('selected-location-city', 'Safed');
+    check.and.resolveTo({ coarseLocation: 'granted' });
+    position.and.resolveTo({ timestamp: Date.now() - 420000, coords: { latitude: 32, longitude: 34 } });
+    const service = TestBed.inject(LocationService);
+    void service.refreshLocation(true);
+    tick(4000);
+    expect(service.selectedCity()).toBe('Safed');
+    expect(service.usingLastKnown()).toBeFalse();
+    expect(position.calls.mostRecent().args[0].maximumAge).toBe(60000);
+  }));
+
+  it('bounds stalled reads and ignores late results', fakeAsync(() => {
+    check.and.resolveTo({ coarseLocation: 'granted' });
+    let finish!: (position: unknown) => void;
+    position.and.callFake(() => new Promise(resolve => finish = resolve));
+    const service = TestBed.inject(LocationService);
+    tick(40000);
+    expect(position).toHaveBeenCalledTimes(3);
+    expect(service.locationBusy()).toBeFalse();
+    expect(service.locationMessage()).toContain('התעכב');
+    finish({ coords: { latitude: 32, longitude: 34 } });
+    tick();
+    expect(service.locationAvailable()).toBeFalse();
+  }));
+
+  it('stops retries when a city is chosen', fakeAsync(() => {
+    check.and.resolveTo({ coarseLocation: 'granted' });
+    position.and.rejectWith(new Error('location unavailable'));
+    const service = TestBed.inject(LocationService);
+    tick();
+    service.selectCity('Safed');
+    tick(5000);
+    expect(position).toHaveBeenCalledTimes(1);
+    expect(service.selectedCity()).toBe('Safed');
+    expect(service.locationMessage()).toBe('');
+    expect(service.locationBusy()).toBeFalse();
+  }));
+
+  it('does not retry in the background or request revoked permission', fakeAsync(() => {
+    check.and.resolveTo({ coarseLocation: 'granted' });
+    position.and.rejectWith(new Error('location unavailable'));
+    const service = TestBed.inject(LocationService);
+    tick();
+    resume({ isActive: false });
+    tick(5000);
+    expect(position).toHaveBeenCalledTimes(1);
+    expect(service.locationBusy()).toBeFalse();
+    check.and.resolveTo({ coarseLocation: 'denied' });
+    resume({ isActive: true });
+    tick();
+    expect(request).not.toHaveBeenCalled();
+    expect(position).toHaveBeenCalledTimes(1);
+  }));
+
+  it('does not present the default city as a successful GPS fix when the device cannot supply coordinates', fakeAsync(() => {
     check.and.resolveTo({ location: 'granted', coarseLocation: 'granted' });
     position.and.rejectWith({ code: 2 });
     const service = TestBed.inject(LocationService);
-    await new Promise(resolve => setTimeout(resolve, 0));
+    tick(4000);
+    expect(position).toHaveBeenCalledTimes(3);
     expect(service.locationAvailable()).toBeFalse();
     expect(service.locationMessage()).toContain('המכשיר לא מסר מיקום');
-  });
+  }));
 
   it('keeps the app usable after denial without requesting again or opening settings', async () => {
     const service = TestBed.inject(LocationService);

@@ -153,7 +153,7 @@ export class CacheService {
   }
 
   public storeMikvehResults(data: IMikveh[]) {
-    this._mikvehStorage.set('mikvehs', data);
+    return this._mikvehStorage.set('mikvehs', data);
   }
   public getMikvehResults(): Promise<IMikveh[]> {
     return this._mikvehStorage.get('mikvehs');

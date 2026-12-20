@@ -8,6 +8,11 @@ import { LocationService } from '../../services/location.service';
   selector: 'app-location-picker',
   imports: [IonIcon, IonModal],
   template: `
+    <span role="status">
+      @if (location.locationBusy()) { מאתרת מיקום… }
+      @else if (location.usingLastKnown()) { לפי המיקום האחרון }
+      @else if (!location.locationAvailable()) { לפי ירושלים כברירת מחדל }
+    </span>
     <button type="button" class="location-trigger" aria-label="הגדרות מיקום" title="הגדרות מיקום" (click)="editing.set(true)">
       <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
     </button>
@@ -15,7 +20,9 @@ import { LocationService } from '../../services/location.service';
       <ng-template>
       <div class="location-picker" dir="rtl">
         <header><h2>מיקום</h2><button type="button" (click)="editing.set(false)">סגירה</button></header>
-        <p role="status">{{ location.locationMessage() || 'הזמנים והמקוואות מחושבים לפי המיקום שנבחר.' }}</p>
+        <p role="status">{{ location.locationBusy() ? 'מאתרת את המיקום. אפשר גם לבחור עיר ידנית.' :
+          location.locationMessage() || (location.usingLastKnown() ? 'הזמנים והמקוואות מוצגים לפי המיקום האחרון שהתקבל מהמכשיר.' :
+          'הזמנים והמקוואות מחושבים לפי המיקום שנבחר.') }}</p>
         <button type="button" class="device-location" [disabled]="location.locationBusy()" (click)="update()">
           {{ location.locationBusy() ? 'מאתרת מיקום…' : 'שימוש במיקום הנוכחי שלי' }}
         </button>
@@ -39,6 +46,7 @@ import { LocationService } from '../../services/location.service';
   `,
   styles: [`
     :host { display: block; width: 100%; text-align: end; }
+    span { font-size: 0.85rem; vertical-align: middle; }
     .location-picker { padding: 1.25rem; font-size: 0.95rem; color: #111; text-align: start; background: var(--app); height: 100%; overflow-y: auto; }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
     h2 { font-size: 1.2rem; margin: 0; }

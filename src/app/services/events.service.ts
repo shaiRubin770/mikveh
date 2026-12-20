@@ -53,8 +53,8 @@ export class EventsService {
           event instanceof HavdalahEvent && event.getDate().getDay() == 6
       );
       const { eventTime } = havdalah as HavdalahEvent;
-      eventTime.setMinutes(eventTime.getMinutes() + 3);
-      return eventTime;
+      // weekEvents$ replays the same event to the directory and day-times views.
+      return new Date(eventTime.getTime() + 3 * 60_000);
     })
   );
 

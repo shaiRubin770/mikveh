@@ -1,7 +1,7 @@
 import { AsyncPipe, CommonModule, DatePipe } from '@angular/common';
 import { Component, inject, Signal, ChangeDetectionStrategy, signal } from '@angular/core';
 import { IonSearchbar, IonButton, IonIcon, IonSkeletonText } from '@ionic/angular/standalone';
-import { BehaviorSubject, catchError, combineLatest, distinctUntilChanged, map, of, shareReplay, tap, switchMap, timeout } from 'rxjs';
+import { BehaviorSubject, catchError, combineLatest, distinctUntilChanged, fromEvent, map, merge, of, shareReplay, tap, switchMap, timeout } from 'rxjs';
 import { DalService } from 'src/app/services/dal.service';
 import { LocationService } from 'src/app/services/location.service';
 import { IMikveh } from 'src/app/interfaces/mikveh.interface';
@@ -44,7 +44,7 @@ export class SearchMikvehComponent  {
   shabatHavdalah: Signal<Date> = toSignal<Date>(this.events.shabatHavdalah$) as Signal<Date>;
 
   mikvehs$ = combineLatest([
-    this.reload.pipe(switchMap(() => {
+    merge(this.reload, fromEvent(window, 'online'), fromEvent(window, 'offline')).pipe(switchMap(() => {
       this.searchError.set('');
       return this.dal.getMikvehList().pipe(
         timeout({ first: 12000 }),

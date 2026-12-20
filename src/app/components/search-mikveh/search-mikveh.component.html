@@ -11,7 +11,12 @@
   <ion-searchbar [dir]="'rtl'" placeholder="חפשי כאן" [debounce]="150" (ionInput)="search($event)"></ion-searchbar>
 
   <div class="wrapper">
-    <!-- {{this.isLoading()  ? 'טוען...' : 'תוצאות:'}} -->
+    @if (dal.showingSaved() && !searchError()) {
+      <p role="status">מוצגת הרשימה האחרונה שנטענה. ייתכן שהפרטים השתנו.</p>
+    }
+    @if (dal.saveFailed()) {
+      <p role="alert">לא ניתן לשמור את הרשימה במכשיר לשימוש ללא אינטרנט.</p>
+    }
     @for(mikveh of mikvehs.slice(0, visibleCount()); track mikveh.id; let idx = $index ){
     <div class="mikveh" [ngClass]="{expanded: mikveh['expanded']}" (click)="flipOnClick(mikveh)"
       [id]="mikveh.id">

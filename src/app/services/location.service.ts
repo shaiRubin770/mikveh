@@ -7,11 +7,19 @@ import {
   IOSSettings,
   NativeSettings,
 } from 'capacitor-native-settings';
-import { BehaviorSubject, map, shareReplay, tap } from 'rxjs';
+import {
+  BehaviorSubject, defer, firstValueFrom, map, retry, shareReplay,
+  Subject, takeUntil, tap, throwError, timeout, TimeoutError, timer,
+} from 'rxjs';
 import citiesObj from '../../assets/data/cities.json';
 import { CacheService } from './cache.service';
 import { Locale, Location } from '@hebcal/core';
 import '@hebcal/cities';
+
+const FRESH_LOCATION_MS = 60_000;
+const LAST_KNOWN_LIMIT_MS = 15 * FRESH_LOCATION_MS;
+const ANDROID_RETRIES = 2;
+const DEFAULT_COORDINATES = { lat: 31.768318, lng: 35.213711 };
 
 export const LOCATION_API = new InjectionToken<typeof Geolocation>('LOCATION_API', {
   providedIn: 'root', factory: () => Geolocation,
@@ -32,12 +40,16 @@ export class LocationService {
   private readonly geolocation = inject(LOCATION_API);
   private readonly settings = inject(LOCATION_SETTINGS);
   readonly locationAvailable = signal(false);
+  readonly usingLastKnown = signal(false);
   readonly locationBusy = signal(false);
   readonly locationMessage = signal('עד לקבלת מיקום, הזמנים והחיפוש מבוססים על ירושלים.');
   cities = Object.keys(citiesObj);
   cityOptions = Object.entries(citiesObj).map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'he'));
   readonly selectedCity = signal('');
-  coordinates$ = new BehaviorSubject({ lat: 31.768318, lng: 35.213711 });
+  private readonly stopPositionRead = new Subject<void>();
+  private foreground = true;
+  coordinates$ = new BehaviorSubject(DEFAULT_COORDINATES);
+  private lastFixTime = 0;
   isNative = Capacitor.isNativePlatform(); // true on iOS/Android, false on web
   platform = Capacitor.getPlatform();
   closestCity: Location ;
@@ -80,7 +92,7 @@ export class LocationService {
   );
 
   options: PositionOptions = {
-    maximumAge: 60000,
+    maximumAge: FRESH_LOCATION_MS,
     timeout: 6000,
     enableHighAccuracy: false,
   };
@@ -89,7 +101,10 @@ export class LocationService {
       if (!this.selectedCity() && (this.isNative || !document.hidden)) void this.refreshLocation(false, true);
     };
     if (this.isNative) {
+      this.destroyRef.onDestroy(() => this.stopPositionRead.next());
       const listener = this.app.addListener('appStateChange', state => {
+        this.foreground = state.isActive;
+        if (!state.isActive) this.stopPositionRead.next();
         if (state.isActive) refreshOnReturn();
       });
       this.destroyRef.onDestroy(() => { void listener.then(handle => handle.remove()); });
@@ -132,6 +147,8 @@ export class LocationService {
         ? await this.getCurrentLocationNative(requestPermission, grantedOnly)
         : await this.getCurrentLocationWeb(this.options);
       if (position && this.selectedCity() === cityAtStart) {
+        this.lastFixTime = position.timestamp;
+        this.usingLastKnown.set(Date.now() - position.timestamp > FRESH_LOCATION_MS);
         this.coordinates$.next({ lat: position.coords.latitude, lng: position.coords.longitude });
         this.selectedCity.set('');
         try { localStorage.removeItem('selected-location-city'); } catch {}
@@ -139,13 +156,25 @@ export class LocationService {
         this.locationMessage.set('');
       }
     } catch (error: any) {
-      this.locationMessage.set(error?.code === 3
+      if (this.selectedCity() !== cityAtStart) return;
+      this.retainRecentFix();
+      this.locationMessage.set(error instanceof TimeoutError || error?.code === 3
         ? 'איתור המיקום התעכב. נסי שוב או בחרי עיר.'
-        : error?.code === 2
+        : error?.code === 2 || error?.message === 'location unavailable'
           ? 'המכשיר לא מסר מיקום, גם אם ההרשאה מאושרת. ודאי ששירותי המיקום פעילים, או בחרי עיר.'
           : 'לא ניתן לקבל מיקום. בדקי שהמיקום במכשיר פעיל ושהרשאת המיקום מאושרת.');
     } finally {
       this.locationBusy.set(false);
+    }
+  }
+
+  private retainRecentFix() {
+    if (this.selectedCity() || !this.locationAvailable()) return;
+    const recent = Date.now() - this.lastFixTime <= LAST_KNOWN_LIMIT_MS;
+    this.usingLastKnown.set(recent);
+    if (!recent) {
+      this.locationAvailable.set(false);
+      this.coordinates$.next(DEFAULT_COORDINATES);
     }
   }
 
@@ -158,6 +187,7 @@ export class LocationService {
   }
 
   async getCurrentLocationNative(requestPermission = false, grantedOnly = false) {
+    const initialCity = this.selectedCity();
     let permissions = await this.geolocation.checkPermissions();
     const permissionState = () => this.platform === 'android' ? permissions.coarseLocation : permissions.location;
     const granted = () => permissionState() === 'granted';
@@ -168,11 +198,49 @@ export class LocationService {
         permissions: [this.platform === 'android' ? 'coarseLocation' : 'location'],
       });
     }
+    if (this.destroyRef.destroyed || this.selectedCity() !== initialCity) return null;
     if (!granted()) {
+      this.retainRecentFix();
       this.locationMessage.set('הרשאת המיקום לא אושרה. אפשר להמשיך לפי ירושלים, או לאשר מיקום בהרשאות האפליקציה.');
       return null;
     }
-    return this.geolocation.getCurrentPosition(this.options);
+    if (this.platform !== 'android') return this.geolocation.getCurrentPosition(this.options);
+    if (!this.foreground) return null;
+
+    // Capacitor 6 ignores timeout for Android single fixes. Bound the wait
+    // and ignore late callbacks after a city choice or leaving the app.
+    return this.readAndroidPosition(initialCity);
+  }
+
+  private readAndroidPosition(initialCity: string) {
+    let attempt = 0;
+    const read = defer(async () => {
+      const retryIndex = attempt++;
+      if (retryIndex > 0) {
+        const permission = await this.geolocation.checkPermissions();
+        if (permission.coarseLocation !== 'granted') throw new Error('Location permission denied');
+      }
+      if (!this.foreground || this.destroyRef.destroyed || this.selectedCity() !== initialCity) return null;
+      // Only the final automatic attempt may use a recent cached fix.
+      // Never replace an explicitly selected city with a stale reading.
+      const maximumAge = retryIndex === ANDROID_RETRIES && !initialCity
+        ? LAST_KNOWN_LIMIT_MS : FRESH_LOCATION_MS;
+      const position = await this.geolocation.getCurrentPosition({ ...this.options, maximumAge });
+      if (Date.now() - position.timestamp > maximumAge) throw new Error('location unavailable');
+      return position;
+    }).pipe(
+      timeout(12_000),
+      retry({
+        count: ANDROID_RETRIES,
+        delay: (error) => {
+          if (!(error instanceof TimeoutError) && error?.code !== 2 && error?.code !== 3
+              && error?.message !== 'location unavailable') return throwError(() => error);
+          return timer(2_000);
+        },
+      }),
+      takeUntil(this.stopPositionRead),
+    );
+    return firstValueFrom(read, { defaultValue: null });
   }
 
   async getCurrentLocationWeb(
@@ -200,6 +268,8 @@ export class LocationService {
     if (!this.cities.includes(cityId)) return;
     const city = Location.lookup(cityId);
     if (!city) return;
+    this.stopPositionRead.next();
+    this.usingLastKnown.set(false);
     this.coordinates$.next({ lat: city.getLatitude(), lng: city.getLongitude() });
     this.selectedCity.set(cityId);
     this.locationAvailable.set(true);

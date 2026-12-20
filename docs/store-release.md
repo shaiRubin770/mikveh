@@ -1,5 +1,42 @@
 # Store release preparation
 
+## First Google Play production submission (2026-12-20)
+
+- Submitted all six changes in Play Console. Publishing overview showed **Changes in review** with quick checks running. Google will forward the submission for review when those checks succeed. Managed publishing is off. Approval and public availability have not been verified.
+- Production full rollout of 5 (1.0.4), using the signed AAB verified below. Selected all 178 destinations including Rest of World. Open testing shares the country selection. Google showed one nonblocking deobfuscation warning. Release minification is disabled.
+- Submitted Hebrew short and full descriptions and five phone screenshots. The full description explains offline directory access and warns users abroad that daily and Shabbat times are based on Israeli cities. The AI asset selector offered only the icon, feature graphic and five screenshots, which were left unlabeled as approved.
+- The precise location form identified only Alpha 2 and internal 1. No justification for precise location was submitted for 5. Recheck served tracks, Data safety and App content after rollout and address outstanding location requirements before January 28, 2027.
+
+## Offline mikveh directory — 5 (1.0.4), 2026-12-17
+
+- Supersedes candidate 4. Signed AAB SHA-256 `f5515526c839dd31ddb7940b73d557b1e6a6404041113061d1a03f0f937a8c80`. Signed APK SHA-256 `b77a271163068191d99a0e9017d63895221bf8ab24c6b6885a6ee3ed220c3619`. Both signatures verified. All 110 web files matched both packages. Release lint reported 0 errors and 18 warnings. All 472 Angular tests passed. No Play upload.
+- The directory persists a nonempty server result after a successful online load. Empty Firestore snapshots or refresh failures no longer replace the saved directory. The search screen labels saved results and refreshes on reconnect. A first installation needs an online directory load before offline search is available.
+- Physical retest on Samsung SM-S731B, Android 17, updated in place. Loaded the directory online, disabled Wi-Fi and cellular data, verified no default network, force-stopped the app and cold-launched it. The directory displayed the saved-list notice and nearby results. Searching for 379 returned the Safed entry on HaNesharim 379 while Android still reported no network. Restored Wi-Fi and mobile data, confirmed an active network and cleared the query. No crash or ANR recorded.
+
+## Android fixes — 4 (1.0.3), 2026-12-17
+
+- Supersedes candidate 3. Signed AAB SHA-256 `d07e12cde1cc765d8c802c08597e6d0669cb0e7480abbcaeaf829ae3843b32fd`. Signed APK SHA-256 `b3b72d2fd84661fb5cbd50e360954a5815b2de3294935bfbd8c37f8412d2bd69`. All 110 production web files matched both archives. Both signatures verified. Release lint found 0 errors and 18 warnings. All 467 Angular tests passed. No Play upload.
+- Shabbat end now uses a copy of the time returned by Hebcal. A regression test verifies four subscriptions without accumulating extra minutes.
+- Android tries a foreground approximate fix up to three times, waiting at most 12 seconds per attempt and two seconds between attempts. Only the last attempt without a manual city can use a fix up to 15 minutes old. A label distinguishes the last known location from a current fix. Manual city selection or backgrounding stops retries. The application ignores late responses from the native plugin.
+
+- Physical retest on Samsung SM-S731B with Android 17. The installed APK digest matched the signed build. With coarse permission already granted the app showed current location near Safed. The directory showed nearby results and Shabbat end remained 17:18 before and after three trips through the directory and back to day times. This verifies display consistency, not independent validation of the time.
+
+- Offline cold start on the same phone with airplane mode enabled, Wi-Fi off and no default network loaded Hebrew content, the calendar and day times near Safed. The directory displayed a no-results message with an empty query, despite having previously loaded online. Review offline cache and empty-state handling.
+- Physical one-minute notification test with Android notification and exact-alarm permissions granted and reminders enabled. Temporary signed instrumentation invoked the installed Capacitor notification manager on the calendar channel with a sample target of 10 Tevet 5787 (Dec 20). The app process was absent before delivery. Android delivered the alarm at 20:57:39.757 local time for a target of 20:57:39.752, posted the notification and logged an alert while offline. The temporary instrumentation package was removed. This exercises native delivery separately from the normal 09:00 calendar schedule.
+
+- The Android click event at 20:59:10 opened the calendar on the intended 20 Dec 2026 (10 Tevet 5787), daytime selected, while offline. No calendar event was saved. No test notification or scheduled alarm remained.
+
+- After airplane mode was disabled and Wi-Fi restored, opening the directory showed nearby results again without a manual app restart. No app crash or ANR was recorded.
+
+## Android readiness check (2026-12-17)
+
+- Clean reinstall of the same signed APK at 20:27. Network and fused providers already had a last location, unlike the earlier run. Android displayed the approximate permission prompt on first launch and the app identified Safed without a manual retry after approval. Uninstalling the app did not reset system location state. The original failure remains intermittent. The Android single-position call does not use the configured 6-second timeout, and the app has no automatic retry while remaining in the foreground.
+- Release blocker found during retest. For Safed on the same date the device showed different Shabbat end times. Repeated subscriptions to the actual EventsService calculation for Dec 17 reproduced 17:18, 17:21, 17:24, 17:27. Each subscription mutates the shared eventTime by another three minutes. Apply the adjustment once to a copy and verify repeated subscriptions before release.
+- Play Console confirmed production access, Production inactive (0/5 tasks), Alpha serving 2 (1.0.1), internal serving 1 (1.0), and no bundle 3 uploaded. Policy status showed no issues. App content still requires attention for location by January 28, 2027. Data safety currently selects precise location only. Reassess across active tracks and actual off-device data flows before submission.
+- Verified the recorded bundle digest and signature. All 110 files from a fresh production web build matched the AAB. All 460 current tests passed. Live privacy and support pages matched source, and the published Firebase JSON matched the Firestore SHA-256.
+- Fresh local install of signed APK 3 (1.0.2) on Samsung SM-S731B, Android 17. The system permission activity appeared at first launch. Confirmed coarse-only dialog, denial fallback, directory loading, sample calendar event persistence after force-stop, then deletion. Manual Safed selection updated times and directory order and survived restart.
+- Automatic positioning failed on initial attempts despite granted coarse permission and enabled location. At first the system reported no last location. A later explicit retry and a subsequent cold app launch both automatically identified Safed. No code changes. Recheck first-use recovery when location is slow before rollout. Physical offline and notification delivery/tap tests remain open for this build.
+
 ## Google Play production access (2026-12-16)
 
 - Play Console confirmed all three closed-test milestones, including the 14-day continuous opt-in requirement. The production-access application was submitted at 10:17 Israel time. The Dashboard confirmed that Google received it and is reviewing it. Production remains inactive; the usual decision time shown is seven days or less.
