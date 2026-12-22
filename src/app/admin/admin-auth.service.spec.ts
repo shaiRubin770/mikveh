@@ -43,6 +43,10 @@ describe('AdminAuthService', () => {
 
   for (const identity of [
     user('outsider@gmail.com'),
+    user('shai.rubin@xorcom.com'),
+    user('tsanhan@gmail.com'),
+    user('adraha.hatanim@gmail.com'),
+    user('hassidut.gilo@gmail.com'),
     user(ADMIN_EMAILS[0], false),
     user(ADMIN_EMAILS[0], true, 'password'),
   ]) {
@@ -129,6 +133,6 @@ describe('AdminAuthService', () => {
   it('rejects empty identities and suffix lookalikes', () => {
     expect(isAdminIdentity(null, true, 'google.com')).toBeFalse();
     expect(isAdminIdentity('rubinshai@gmail.com.attacker.example', true, 'google.com')).toBeFalse();
-    expect(ADMIN_EMAILS.length).toBe(6);
+    expect(ADMIN_EMAILS.length).toBe(3);
   });
 });

@@ -7,11 +7,8 @@ service firebase.storage {
         && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email in [
           'rubinshai@gmail.com',
-          'shai.rubin@xorcom.com',
           '770ganani@gmail.com',
-          'tsanhan@gmail.com',
-          'adraha.hatanim@gmail.com',
-          'hassidut.gilo@gmail.com'
+          'mikveh4u@gmail.com'
         ];
     }
     match /published/content/{file} {

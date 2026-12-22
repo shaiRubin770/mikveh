@@ -7,11 +7,8 @@ service cloud.firestore {
         && request.auth.token.firebase.sign_in_provider == 'google.com'
         && request.auth.token.email in [
           'rubinshai@gmail.com',
-          'shai.rubin@xorcom.com',
           '770ganani@gmail.com',
-          'tsanhan@gmail.com',
-          'adraha.hatanim@gmail.com',
-          'hassidut.gilo@gmail.com'
+          'mikveh4u@gmail.com'
         ];
     }
     match /appAdmin/access {
@@ -40,8 +37,7 @@ service cloud.firestore {
     }
     match /mikvehs/{document=**} {
       allow read: if true;
-      // write if the email of the authorized person's email is in the list: [tsanhan@gmail.com]
-      allow write: if request.auth.token.email in ['tsanhan@gmail.com','770ganani@gmail.com'];
+      allow write: if request.auth != null && request.auth.token.email in ['770ganani@gmail.com'];
     }
   }
 }

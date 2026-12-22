@@ -220,15 +220,12 @@ https://mikveh4u.web.app/admin/. Build it with its `/admin/` base path (the
 `admin:build` script includes this flag); local `admin:start` still uses `/`.
 
 Google sign-in was enabled in Firebase using the existing public project name
-`project-136996094637` and existing support email. Only these six explicitly
+`project-136996094637` and existing support email. Only these three explicitly
 approved application admins are accepted:
 
 - `rubinshai@gmail.com`
-- `shai.rubin@xorcom.com`
 - `770ganani@gmail.com`
-- `tsanhan@gmail.com`
-- `adraha.hatanim@gmail.com`
-- `hassidut.gilo@gmail.com`
+- `mikveh4u@gmail.com`
 
 Both `admin-access.ts` and the deployed `isAppAdmin()` Firestore rule require an
 exact allowlisted email, a verified address and the `google.com` sign-in provider.
@@ -243,13 +240,13 @@ Firebase console administrators can change the availability document.
 
 The editor is instantiated only after authorization. Other Google accounts may
 authenticate with Firebase but receive no application admin access. The user authorized deployment of the admin and its publishing permissions on
-November 2, 2026. The deployed Firestore and Storage rules now grant the six verified
+November 2, 2026. The deployed Firestore and Storage rules now grant the three verified
 Google admins validated publication writes and immutable content/media creation.
 Further access changes require authorization.
 
-Validation: 17 focused auth tests cover all six accounts, unauthorized/unverified/
+Validation: focused auth tests cover all three accounts, the four revoked accounts, unauthorized/unverified/
 non-Google identities, server denial, offline failure and stale account/logout
-results. Firebase Rules Playground also verified all six admins are allowed and
+results. Earlier Firebase Rules Playground validation verified that listed admins are allowed and
 anonymous, non-admin and unverified requests are denied.
 
 
