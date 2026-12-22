@@ -36,7 +36,7 @@ function summarize(installs, ratings, refreshedAt) {
   const window = rows.filter(row => row.Date >= periodStart);
   function total(column) {
     const values = window.map(row => number(row[column]));
-    if (window.length !== 30 || values.includes(null)) return null;
+    if (!values.length || values.includes(null)) return null;
     const sum = values.reduce((sum, value) => sum + value, 0);
     return Number.isSafeInteger(sum) ? sum : null;
   }

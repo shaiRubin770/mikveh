@@ -28,7 +28,8 @@ export class UsageComponent {
     try {
       const data = await this.service.load();
       if (!this.destroyRef.destroyed) this.data.set(data);
-    } catch {
+    } catch (error) {
+      console.warn('Google Play statistics could not be loaded', { code: (error as { code?: string })?.code ?? (error as Error)?.message ?? 'unknown' });
       if (!this.destroyRef.destroyed) this.error.set('לא ניתן לטעון את הנתונים כרגע. בדקו את החיבור והרשאות הגישה ונסו שוב.');
     } finally {
       if (!this.destroyRef.destroyed) this.busy.set(false);

@@ -229,7 +229,7 @@ approved application admins are accepted:
 
 Both `admin-access.ts` and the deployed `isAppAdmin()` Firestore rule require an
 exact allowlisted email, a verified address and the `google.com` sign-in provider.
-Keep these lists and `storage.rules` aligned when changing admins. These are application permissions;
+Keep these lists, `storage.rules` and `functions/access.js` aligned when changing admins. These are application permissions;
 this does not grant Google Cloud IAM or Firebase console project access.
 
 The site opens its authenticated screen only after a successful server read of
@@ -490,11 +490,12 @@ The server-produced document contract is `StoreUsage` in
 | `periodStart`, `periodEnd` | ISO dates, inclusive 30-day reporting window |
 | `refreshedAt` | ISO timestamp of successful source refresh |
 | `installedDevices` | Active Device Installs on `periodEnd` (legacy Current Device Installs fallback), integer or `null` |
-| `installs30Days` | Sum of Daily Device Installs over all 30 days, integer or `null` |
-| `uninstalls30Days` | Sum of Daily Device Uninstalls over all 30 days, integer or `null` |
+| `installs30Days` | Sum of Daily Device Installs over available reporting days in the 30-day window, integer or `null` |
+| `uninstalls30Days` | Sum of Daily Device Uninstalls over available reporting days in the 30-day window, integer or `null` |
 | `averageRating` | Store-wide overall rating on `ratingAsOf`, 1–5 or `null` |
 | `ratingAsOf` | Rating overview date, ISO date or `null` |
 | `reportedDays30Days` | Available daily overview rows within the 30-day window |
+| `refreshFailed` | Response-only warning flag when the source request fails and the previous summary is returned |
 
 The live admin was deployed as Hosting version `7f1ed7466c4a5c77` using the
 existing non-admin manifest (112 app files retained). Firestore rules were deployed
@@ -527,7 +528,7 @@ An end-to-end test was invoked through Cloud Scheduler after IAM propagation.
 The function downloaded the real Play reports and atomically updated Firestore at
 `2026-12-20T11:55:02.981459Z`. The live admin refresh was verified to display the
 new report ending 2026-12-15, 9 active installed devices, and 15 reporting days.
-Thirty-day totals and rating remain null until the source has sufficient data.
+At that check, thirty-day totals and rating were null because reporting coverage was incomplete.
 The initial connector-seeded summary has been replaced by this server sync.
 
 The user explicitly approved temporary `roles/cloudscheduler.jobRunner` access
@@ -541,11 +542,29 @@ browser tests, the production admin build, and Firestore rule compilation. The
 new server dependencies have zero npm audit findings at installation.
 
 For the report integration, use one dimension of the installation export to avoid
-double counting. Sum only complete daily device-install/uninstall data across the
-inclusive window, including the previous month's report when needed. Missing days
-must yield `null` for the period metric. Publish the aggregate atomically from a
+double counting. Sum daily device-install/uninstall data across available days in the
+inclusive window, including the previous month's report when needed. The UI must label
+partial coverage with its actual reporting-day count; missing values within available
+rows must yield `null` for that metric. Publish the aggregate atomically from a
 server identity. Keep credentials server-side. Preserve the source reporting date
 when reports are delayed, and preserve the last successful summary on failures.
 Do not average country/version rating averages without their rating counts.
 Unavailable store-wide ratings must remain `null`. Reports can lag by 3–7 days.
 See [Google's report formats and access requirements](https://support.google.com/googleplay/android-developer/answer/6135870?hl=en).
+
+The admin now requests `refreshGooglePlayStatistics` in `europe-west1` whenever the
+usage tab opens or its refresh button is pressed. This callable endpoint verifies
+the three-account Google identity allowlist (`functions/access.js`, aligned with
+`admin-access.ts` and both rules files) and the server-side admin access switch.
+It uses the same runtime service account and report aggregation as the daily job.
+Successful refreshes return the newest summary; source failures preserve the last
+successful summary and show an explicit warning. No store data is fabricated for
+unreported days. Google publication delays still apply even to on-demand refreshes.
+
+Live on-demand refresh was verified on 2026-12-22: Google still reported through
+2026-12-17, with 10 active devices, 9 installs and 0 uninstalls across 17 reporting
+days; no overall rating was supplied. The browser showed the new check timestamp.
+Anonymous callable requests returned PERMISSION_DENIED. The callable transport
+permits internet requests (explicitly approved), while its handler enforces Google
+identity, the three-email allowlist and the admin access switch before any report
+access. The temporary user Service Account User deployment grant was removed.

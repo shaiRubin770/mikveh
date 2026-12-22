@@ -1,5 +1,7 @@
 import { inject, Injectable, InjectionToken, Injector, runInInjectionContext } from '@angular/core';
+import { FirebaseApp } from '@angular/fire/app';
 import { doc, Firestore, getDocFromServer } from '@angular/fire/firestore';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 
 /** Server-produced aggregate. The period includes both endpoints, in store report dates. */
 export interface StoreUsage {
@@ -14,14 +16,25 @@ export interface StoreUsage {
   averageRating: number | null;
   ratingAsOf?: string | null;
   reportedDays30Days?: number;
+  refreshFailed?: boolean;
 }
 
 export const ADMIN_USAGE_API = new InjectionToken<() => Promise<unknown>>('AdminUsageApi', {
   providedIn: 'root', factory: () => {
     const injector = inject(Injector);
+    const app = inject(FirebaseApp);
     const firestore = inject(Firestore);
-    return () => runInInjectionContext(injector, async () =>
-      (await getDocFromServer(doc(firestore, 'appStatistics/googlePlay'))).data());
+    const refresh = httpsCallable(getFunctions(app, 'europe-west1'), 'refreshGooglePlayStatistics', { timeout: 120000 });
+    return () => runInInjectionContext(injector, async () => {
+      try {
+        return (await refresh()).data;
+      } catch (error) {
+        console.warn('Google Play source refresh failed', { code: (error as { code?: string })?.code ?? 'unknown' });
+        const previous = (await getDocFromServer(doc(firestore, 'appStatistics/googlePlay'))).data();
+        if (previous) return { ...previous, refreshFailed: true };
+        throw error;
+      }
+    });
   },
 });
 
@@ -45,6 +58,7 @@ export function isStoreUsage(value: unknown): value is StoreUsage {
     && (data['ratingAsOf'] === undefined || data['ratingAsOf'] === null || (dateOnly(data['ratingAsOf']) && data['ratingAsOf'] <= data['periodEnd']))
     && (data['reportedDays30Days'] === undefined || (typeof data['reportedDays30Days'] === 'number'
       && Number.isInteger(data['reportedDays30Days']) && data['reportedDays30Days'] >= 1 && data['reportedDays30Days'] <= 30))
+    && (data['refreshFailed'] === undefined || typeof data['refreshFailed'] === 'boolean')
     && count(data['installedDevices']) && count(data['installs30Days']) && count(data['uninstalls30Days'])
     && (data['averageRating'] === null || (typeof data['averageRating'] === 'number'
       && Number.isFinite(data['averageRating']) && data['averageRating'] >= 1 && data['averageRating'] <= 5));
@@ -59,7 +73,7 @@ export class AdminUsageService {
     try {
       const data = await Promise.race([
         this.read(),
-        new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error('timeout')), 15000); }),
+        new Promise<never>((_, reject) => { timeout = setTimeout(() => reject(new Error('timeout')), 125000); }),
       ]);
       if (data === undefined) return null;
       if (!isStoreUsage(data)) throw new Error('invalid-statistics');

@@ -13,8 +13,11 @@ test('aggregates exactly 30 days across a month boundary with real zero uninstal
   assert.equal(result.installedDevices, 11);
   assert.equal(result.averageRating, null);
 });
-test('keeps missing dates or metric values unavailable', () => {
-  assert.equal(summarize(rows.slice(1), [], '2026-12-20T08:00:00Z').installs30Days, null);
+test('sums available reporting days and keeps missing metric values unavailable', () => {
+  const partial = summarize(rows.slice(1), [], '2026-12-20T08:00:00Z');
+  assert.equal(partial.installs30Days, 58);
+  assert.equal(partial.uninstalls30Days, 0);
+  assert.equal(partial.reportedDays30Days, 29);
   const missing = rows.map(row => ({ ...row }));
   missing[0]['Daily Device Uninstalls'] = '';
   const result = summarize(missing, [], '2026-12-20T08:00:00Z');
