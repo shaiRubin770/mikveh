@@ -24,11 +24,6 @@
           <article class="block">
             <div class="block-heading">
               <strong>פסקה {{ index + 1 }} · {{ block.type === 'table' ? 'טבלה' : block.type === 'img' ? 'תמונה' : block.type === 'bold' ? 'טקסט מודגש' : block.type === 'headline' ? 'כותרת' : 'טקסט' }}</strong>
-              <details><summary>אפשרויות</summary><div class="actions">
-                <button class="secondary small" [disabled]="index === 0" (click)="move(blocks, index, -1)">למעלה</button>
-                <button class="secondary small" [disabled]="index === blocks.length - 1" (click)="move(blocks, index, 1)">למטה</button>
-                <button class="secondary small" [disabled]="blocks.length <= 1" (click)="remove(blocks, index)">הסרה</button>
-              </div></details>
             </div>
             @if (block.onlyApproaches?.length) { <p class="note">פסקה זו מוצגת רק לשיטות שהוגדרו עבורה בקובץ המקור.</p> }
             @switch (block.type) {
@@ -46,10 +41,6 @@
             }
           </article>
         }
-        <div class="actions">
-          <button class="secondary" (click)="add('text')">הוספת פסקה</button>
-          <label class="upload">הוספת תמונה<input type="file" accept="image/jpeg,image/png,image/webp" (change)="upload($event, false)" /></label>
-        </div>
       } @else {
         <h3>פרסומות מתמונות בלבד</h3>
         <p>התמונות הפעילות יוצגו בתחתית עמוד התוכן לפי הסדר. ניתן להוסיף עד 10 תמונות.</p>
@@ -66,7 +57,7 @@
         }
         @if (bundle.ads!.length < 10) { <label class="upload">הוספת פרסומת<input type="file" accept="image/jpeg,image/png,image/webp" (change)="upload($event, true)" /></label> }
       }
-      <p class="note">תמונות יוקטנו אוטומטית ויוצגו באפליקציה לאחר שמירת השינויים. יש להעלות רק תמונות המיועדות לפרסום.</p>
+      @if (tab === 'ads') { <p class="note">תמונות יוקטנו אוטומטית ויוצגו באפליקציה לאחר שמירת השינויים. יש להעלות רק תמונות המיועדות לפרסום.</p> }
       <div class="publish-bar actions">
         <button [disabled]="!dirty || conflict()" (click)="publish()">{{ busy() ? 'שומר…' : 'שמירת השינויים' }}</button>
         @if (dirty) { <span>יש שינויים שעדיין לא נשמרו לאפליקציה</span> }

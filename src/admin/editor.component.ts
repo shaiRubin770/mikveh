@@ -68,7 +68,6 @@ export class EditorComponent implements OnDestroy {
     } catch { this.error.set('לא ניתן לטעון את התוכן. בדקו את החיבור ונסו שוב.'); }
     finally { this.busy.set(false); }
   }
-  add(type: 'text' | 'bold' | 'headline') { this.blocks.push({ type, data: '' }); this.change(); }
   move(items: unknown[], index: number, step: number) {
     const target = index + step;
     if (target < 0 || target >= items.length) return;
